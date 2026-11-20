@@ -16,18 +16,20 @@ import { Table }                                                                
 import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
 import { Permission }                                                           from '../../../core/auth/jmap-scopes';
 import { DataPatTable }                                                         from '../../tables/data-pat-table';
+import { DataTable }                                                            from '../../tables/data-tables';
 import { JmapApiLambda }                                                        from '../jmap-api-lambda';
 
 import { expectGrantedOnceTo, fakeAuthKeyStoreTable, fakeDataBlobStore,
   fakeConfigTable, fakeDataTable, fakeIdentityProvisioner, fakeQueue }          from './lambda-wrapper-fakes';
 import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
-const PAT_TABLE_ARN = 'arn:aws:dynamodb:us-west-2:123456789012:table/pat-table';
+const PAT_TABLE_ARN  = 'arn:aws:dynamodb:us-west-2:123456789012:table/pat-table';
+const ITEM_TABLE_ARN = 'arn:aws:dynamodb:us-west-2:123456789012:table/item-table';
 
 function synthesize(oauthProtectedResourceUrl?: string) {
   const { stack, artifactResolver } = arrangeWrapperStack();
   const configTable                 = fakeConfigTable('config-table');
-  const itemTable                   = fakeDataTable('item-table');
+  const itemTable                   = new DataTable(Table.fromTableAttributes(stack, 'item-table', { tableArn: ITEM_TABLE_ARN }));
   const changelogTable              = fakeDataTable('changelog-table');
   const authKeyStoreTable           = fakeAuthKeyStoreTable('auth-key-store');
   const patTable                    = new DataPatTable(Table.fromTableAttributes(stack, 'pat-table', { tableArn: PAT_TABLE_ARN }));
@@ -102,11 +104,34 @@ describe('JmapApiLambda', () => {
       expectGrantedOnceTo(authKeyStoreTable.grantReadHmac, lambda);
     });
 
-    it('read-write on the item and changelog tables', () => {
-      const { lambda, itemTable, changelogTable } = synthesize();
+    it('read-write on the changelog table', () => {
+      const { lambda, changelogTable } = synthesize();
 
-      expectGrantedOnceTo(itemTable.grantReadWrite, lambda);
       expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
+    });
+
+    it('read-write on the item table: the six read and write actions over the table and its indexes', () => {
+      const { statements } = synthesizeTemplate();
+
+      expect(statements.filter((statement) => actionsOf(statement).includes('dynamodb:PutItem')).map((statement) => ({
+        actions:   actionsOf(statement),
+        resources: resourcesOf(statement),
+      }))).toEqual([{
+        actions:   ['dynamodb:GetItem', 'dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'],
+        resources: [ITEM_TABLE_ARN, `${ITEM_TABLE_ARN}/index/*`],
+      }]);
+    });
+
+    it('batch-write on the item table only, not its indexes', () => {
+      const { statements } = synthesizeTemplate();
+
+      expect(statements.filter((statement) => actionsOf(statement).includes('dynamodb:BatchWriteItem')).map((statement) => ({
+        actions:   actionsOf(statement),
+        resources: resourcesOf(statement),
+      }))).toEqual([{
+        actions:   ['dynamodb:BatchWriteItem'],
+        resources: [ITEM_TABLE_ARN],
+      }]);
     });
 
     it('read-write-delete on the email, upload, contact, sieve and principal blobs and read on the search index', () => {
@@ -132,7 +157,7 @@ describe('JmapApiLambda', () => {
   it('reads owner rows of the PAT table under the tenant key prefix and nothing else', () => {
     const { statements } = synthesizeTemplate();
 
-    expect(statements.filter((statement) => actionsOf(statement).some((action) => action.startsWith('dynamodb:'))).map((statement) => ({
+    expect(statements.filter((statement) => resourcesOf(statement).includes(PAT_TABLE_ARN)).map((statement) => ({
       actions:   actionsOf(statement),
       resources: resourcesOf(statement),
       condition: statement.Condition,

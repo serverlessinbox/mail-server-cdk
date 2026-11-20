@@ -3,9 +3,9 @@
 /**
  * DataTable grant tests.
  *
- * Pin the exact DynamoDB actions each grant hands out and that both cover the table and its indexes
- * but never `Scan` or PartiQL; a regression widens the access of every Lambda that reads or writes
- * a data table.
+ * Pin the exact DynamoDB actions each grant hands out. The read and write grants cover the table and
+ * its indexes but never `Scan` or PartiQL; the batch-write grant covers the table ARN only. A
+ * regression widens the access of every Lambda that reads or writes a data table.
  */
 
 import { Match, Template }               from 'aws-cdk-lib/assertions';
@@ -17,10 +17,18 @@ import { App, BootstraplessSynthesizer } from 'aws-cdk-lib';
 import { defaultCfnResource }            from '../../../utils/cfn-resource';
 import { DataTable }                     from '../data-tables';
 
-type GrantMethod = 'grantRead' | 'grantReadWrite';
+type GrantMethod = 'grantRead' | 'grantReadWrite' | 'grantBatchWrite';
 
-/** Asserts the single statement a role holds after `method` is granted on a data table. */
-function expectGrantedStatement(method: GrantMethod, actions: string[]): void {
+/** The template renders a one-element list as its scalar, so the expected statement is written the same way. */
+function singleOrList<T>(values: T[]): T | T[] {
+  return values.length === 1 ? values[0] : values;
+}
+
+/**
+ * Asserts the single statement a role holds after `method` is granted on a data table, on the table
+ * ARN and, when `withIndexes` is set, its index ARNs too.
+ */
+function expectGrantedStatement(method: GrantMethod, actions: string[], withIndexes = true): void {
   const stack = new cdk.Stack(new App(), 'TestStack', {
     env:         { account: '123456789012', region: 'us-west-2' },
     synthesizer: new BootstraplessSynthesizer(),
@@ -32,14 +40,16 @@ function expectGrantedStatement(method: GrantMethod, actions: string[]): void {
 
   const tableArn = { 'Fn::GetAtt': [stack.getLogicalId(defaultCfnResource(table)), 'Arn'] };
 
+  const resources = withIndexes ? [tableArn, { 'Fn::Join': ['', [tableArn, '/index/*']] }] : [tableArn];
+
   Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
     Roles:          Match.arrayWith([{ Ref: stack.getLogicalId(defaultCfnResource(role)) }]),
     PolicyDocument: {
       Statement: Match.arrayEquals([
         Match.objectEquals({
-          Action:   actions,
+          Action:   singleOrList(actions),
           Effect:   'Allow',
-          Resource: [tableArn, { 'Fn::Join': ['', [tableArn, '/index/*']] }],
+          Resource: singleOrList(resources),
         }),
       ]),
     },
@@ -60,5 +70,9 @@ describe('DataTable', () => {
       'dynamodb:UpdateItem',
       'dynamodb:DeleteItem',
     ]);
+  });
+
+  it('grantBatchWrite grants exactly dynamodb:BatchWriteItem on the table ARN and not its indexes', () => {
+    expectGrantedStatement('grantBatchWrite', ['dynamodb:BatchWriteItem'], false);
   });
 });

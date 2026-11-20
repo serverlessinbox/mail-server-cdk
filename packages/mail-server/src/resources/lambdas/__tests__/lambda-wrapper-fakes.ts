@@ -16,7 +16,7 @@ function grantSpy(): GrantSpy {
 
 /** Stands in for the `IDataTable` of a config, item, changelog or mail-feedback table. */
 export function fakeDataTable(name: string) {
-  return { tableName: name, tableArn: `arn:fake:${name}`, grantRead: grantSpy(), grantReadWrite: grantSpy(), grantConditionCheck: grantSpy() };
+  return { tableName: name, tableArn: `arn:fake:${name}`, grantRead: grantSpy(), grantReadWrite: grantSpy(), grantConditionCheck: grantSpy(), grantBatchWrite: grantSpy() };
 }
 
 /** Stands in for the `IConfigTable`: the `IDataTable` members plus the active-script pointer grant. */

@@ -81,6 +81,7 @@ export class JmapApiLambda extends GoLambda implements IStateChangeSource, IWebS
     props.patTable.grantPatOwnerRead(this);
 
     props.itemTable.grantReadWrite(this);
+    props.itemTable.grantBatchWrite(this);
     props.changelogTable.grantReadWrite(this);
     // JMAP API reads/writes/deletes email, upload, contact, sieve-script, and principal blobs, and reads the
     // built search index to serve query results.

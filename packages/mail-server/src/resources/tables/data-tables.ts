@@ -38,6 +38,11 @@ export interface IDataTable {
    * item's state without writing it.
    */
   grantConditionCheck(grantee: IGrantable): void;
+
+  /**
+   * Grants `grantee` `dynamodb:BatchWriteItem` on the table ARN only, not its indexes.
+   */
+  grantBatchWrite(grantee: IGrantable): void;
 }
 
 /**
@@ -83,6 +88,14 @@ export class DataTable implements IDataTable {
     Grant.addToPrincipal({
       grantee,
       actions:      ['dynamodb:ConditionCheckItem'],
+      resourceArns: [this.table.tableArn],
+    });
+  }
+
+  public grantBatchWrite(grantee: IGrantable): void {
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['dynamodb:BatchWriteItem'],
       resourceArns: [this.table.tableArn],
     });
   }
