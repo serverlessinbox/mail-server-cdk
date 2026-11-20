@@ -46,10 +46,18 @@ export interface IDataBlobStore {
   /** Grants `grantee` `s3:GetObject`/`s3:PutObject`/`s3:DeleteObject` on the per-tenant principal-blob key prefix. */
   grantPrincipalBlobReadWriteDelete(grantee: IGrantable): void;
 
-  /** Grants `grantee` `s3:GetObject` on the per-account search-index key prefix. */
+  /**
+   * Grants `grantee` `s3:GetObject` on the per-account search-index key prefix, plus `s3:ListBucket`
+   * scoped to that same prefix. Without the list action S3 answers a missing object with "access denied"
+   * instead of "not found".
+   */
   grantSearchIndexRead(grantee: IGrantable): void;
 
-  /** Grants `grantee` `s3:GetObject`/`s3:PutObject` on the per-account search-index key prefix. */
+  /**
+   * Grants `grantee` `s3:GetObject`/`s3:PutObject` on the per-account search-index key prefix, plus
+   * `s3:ListBucket` scoped to that same prefix. Without the list action S3 answers a missing object with
+   * "access denied" instead of "not found".
+   */
   grantSearchIndexReadWrite(grantee: IGrantable): void;
 }
 
@@ -178,6 +186,12 @@ export class DataBlobStore implements IDataBlobStore {
       resourceArns: [this.bucket.arnForObjects(DataBlobStore.SEARCH_INDEX_KEY_PATTERN)],
     });
     this.bucket.encryptionKey?.grant(grantee, 'kms:Decrypt', 'kms:DescribeKey');
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['s3:ListBucket'],
+      resourceArns: [this.bucket.bucketArn],
+      conditions:   { StringLike: { 's3:prefix': DataBlobStore.SEARCH_INDEX_KEY_PATTERN } },
+    });
   }
 
   public grantSearchIndexReadWrite(grantee: IGrantable): void {
@@ -187,5 +201,11 @@ export class DataBlobStore implements IDataBlobStore {
       resourceArns: [this.bucket.arnForObjects(DataBlobStore.SEARCH_INDEX_KEY_PATTERN)],
     });
     this.bucket.encryptionKey?.grant(grantee, 'kms:GenerateDataKey*', 'kms:Decrypt', 'kms:DescribeKey');
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['s3:ListBucket'],
+      resourceArns: [this.bucket.bucketArn],
+      conditions:   { StringLike: { 's3:prefix': DataBlobStore.SEARCH_INDEX_KEY_PATTERN } },
+    });
   }
 }

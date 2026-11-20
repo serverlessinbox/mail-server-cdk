@@ -5,7 +5,7 @@
  *
  * Pin, for every purpose-named grant, the exact S3 object actions and key pattern it hands out, the
  * KMS actions it adds on a customer-managed key (none for a grant that only deletes), and the
- * prefix-conditioned ListBucket on the email-blob grant. A regression widens a role's bucket access
+ * prefix-conditioned ListBucket on the email-blob and search-index grants. A regression widens a role's bucket access
  * or leaves a caller without the key actions its object actions need.
  */
 
@@ -90,16 +90,18 @@ const GRANT_CASES: GrantCase[] = [
     kmsActions: ['kms:GenerateDataKey*', 'kms:Decrypt', 'kms:DescribeKey'],
   },
   {
-    method:     'grantSearchIndexRead',
-    s3Actions:  ['s3:GetObject'],
-    keyPattern: 'tenants/*/accounts/*/search-indexes/*',
-    kmsActions: ['kms:Decrypt', 'kms:DescribeKey'],
+    method:      'grantSearchIndexRead',
+    s3Actions:   ['s3:GetObject'],
+    keyPattern:  'tenants/*/accounts/*/search-indexes/*',
+    kmsActions:  ['kms:Decrypt', 'kms:DescribeKey'],
+    listsPrefix: true,
   },
   {
-    method:     'grantSearchIndexReadWrite',
-    s3Actions:  ['s3:GetObject', 's3:PutObject'],
-    keyPattern: 'tenants/*/accounts/*/search-indexes/*',
-    kmsActions: ['kms:GenerateDataKey*', 'kms:Decrypt', 'kms:DescribeKey'],
+    method:      'grantSearchIndexReadWrite',
+    s3Actions:   ['s3:GetObject', 's3:PutObject'],
+    keyPattern:  'tenants/*/accounts/*/search-indexes/*',
+    kmsActions:  ['kms:GenerateDataKey*', 'kms:Decrypt', 'kms:DescribeKey'],
+    listsPrefix: true,
   },
 ];
 
