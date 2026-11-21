@@ -48,7 +48,7 @@ export class EmailSenderLambda extends GoLambda implements IStateChangeSource {
     props.configTable.grantRead(this);
     props.itemTable.grantReadWrite(this);
     props.changelogTable.grantReadWrite(this);
-    props.blobStore.grantEmailBlobRead(this);
+    props.blobStore.grantEmailBlobReadWriteDelete(this);
 
     this.grantSesSendRawEmail(props.sesConfigSetName);
 

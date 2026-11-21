@@ -65,10 +65,10 @@ describe('EmailSenderLambda', () => {
     expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
   });
 
-  it('requests email-blob read on the blob store for itself', () => {
+  it('requests email-blob read, write and delete on the blob store for itself', () => {
     const { lambda, blobStore } = synthesize();
 
-    expectGrantedOnceTo(blobStore.grantEmailBlobRead, lambda);
+    expectGrantedOnceTo(blobStore.grantEmailBlobReadWriteDelete, lambda);
   });
 
   it('requests consume on the submissions queue for itself', () => {
