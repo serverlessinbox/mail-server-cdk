@@ -88,11 +88,21 @@ describe('parseBlobId', () => {
     });
   });
 
-  it('parses a contact id with the whole remainder as its path', () => {
-    expect(parseBlobId(decodedBlobIdOf('cnt:cardID:path:with:many:colons.jpg'))).toEqual({
+  it('splits a contact id into card, path and MAC, with the MAC from the last colon', () => {
+    expect(parseBlobId(decodedBlobIdOf('cnt:cardID:photo.jpg:mac'))).toEqual({
       type:     'contact',
       entityId: 'cardID',
-      path:     'path:with:many:colons.jpg',
+      path:     'photo.jpg',
+      mac:      'mac',
+    });
+  });
+
+  it('parses a contact id issued without a MAC to a null MAC', () => {
+    expect(parseBlobId(decodedBlobIdOf('cnt:cardID:photo.jpg'))).toEqual({
+      type:     'contact',
+      entityId: 'cardID',
+      path:     'photo.jpg',
+      mac:      null,
     });
   });
 

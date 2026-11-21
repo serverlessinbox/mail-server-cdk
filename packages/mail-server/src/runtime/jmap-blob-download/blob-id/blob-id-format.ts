@@ -28,9 +28,9 @@ export function decodeBlobId(encoded: EncodedBlobId): DecodedBlobId | null {
 
 /**
  * Splits a decoded blob id by its prefix: `eml:{emailId}:{path}:{mac}`, `sv:{scriptId}:{path}:{mac}`,
- * `cnt:{cardId}:{path}` or `prn:{principalId}:{path}`. A path may contain colons, so the MAC of an email or
- * sieve id is the segment after the LAST colon. An id with an unknown prefix or no path separator has no
- * parsed form.
+ * `cnt:{cardId}:{path}:{mac}` or `prn:{principalId}:{path}`. A path may contain colons, so the MAC of an email,
+ * sieve or contact id is the segment after the LAST colon. An id with an unknown prefix or no path separator
+ * has no parsed form.
  */
 export function parseBlobId(decoded: DecodedBlobId): ParsedBlobId | null {
   if (decoded.startsWith('eml:')) {
@@ -40,7 +40,7 @@ export function parseBlobId(decoded: DecodedBlobId): ParsedBlobId | null {
     return parseMacBlob('sieve', decoded.slice(3));
   }
   if (decoded.startsWith('cnt:')) {
-    return parseEntityBlob('contact', decoded.slice(4));
+    return parseMacBlob('contact', decoded.slice(4));
   }
   if (decoded.startsWith('prn:')) {
     return parseEntityBlob('principal', decoded.slice(4));
@@ -70,7 +70,10 @@ export function isSafeBlobPath(path: string): boolean {
   return path !== '..';
 }
 
-function parseMacBlob(type: EmailBlob['type'] | SieveBlob['type'], rest: string): EmailBlob | SieveBlob | null {
+function parseMacBlob(
+  type: EmailBlob['type'] | SieveBlob['type'] | ContactBlob['type'],
+  rest: string,
+): EmailBlob | SieveBlob | ContactBlob | null {
   const split = splitEntityAndPath(rest);
   if (split === null) {
     return null;
@@ -89,7 +92,7 @@ function parseMacBlob(type: EmailBlob['type'] | SieveBlob['type'], rest: string)
   };
 }
 
-function parseEntityBlob(type: ContactBlob['type'] | PrincipalBlob['type'], rest: string): ContactBlob | PrincipalBlob | null {
+function parseEntityBlob(type: PrincipalBlob['type'], rest: string): PrincipalBlob | null {
   const split = splitEntityAndPath(rest);
   return split === null ? null : { type, entityId: split.entityId, path: split.path };
 }

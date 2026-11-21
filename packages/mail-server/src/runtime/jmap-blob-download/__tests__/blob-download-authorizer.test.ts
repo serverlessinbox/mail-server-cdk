@@ -26,6 +26,7 @@ import {
   ANOTHER_ISSUER,
   AUDIENCE,
   AUTH_KEY_STORE_TABLE,
+  blobMacSignedBy,
   downloadQuery,
   encodedBlobIdOf,
   ISSUER,
@@ -42,7 +43,10 @@ const PAT_TABLE   = toTableName('pat-table');
 const SECRET      = `sipat_${'a'.repeat(49)}`;
 const SECRET_HASH = '83c6bccaea05faee8e7a3ecd1d31a9cf01872c1c4c4811e661085b5a906633e3';
 
-const USABLE_TOKEN: UsablePatVerdict = { usable: true, tenantId: TENANT_ID, tokenId: 'pat_1', expiresAt: Number.MAX_SAFE_INTEGER };
+const MAC_KEY    = Buffer.from('blob-download-test-key', 'utf8');
+const CARD_1_MAC = blobMacSignedBy(MAC_KEY, TENANT_ID, ACCOUNT_ID, 'card-1');
+
+const USABLE_TOKEN: UsablePatVerdict ={ usable: true, tenantId: TENANT_ID, tokenId: 'pat_1', expiresAt: Number.MAX_SAFE_INTEGER };
 
 const TOKEN_SESSION: HmacTokenPayload = {
   tenantId:   TENANT_ID,
@@ -365,7 +369,7 @@ describe('BlobDownloadAuthorizer', () => {
   describe('account access', () => {
     it.each([
       { kind: 'an email', blob: 'eml:email-1:document.pdf:mac-value' },
-      { kind: 'a contact', blob: 'cnt:card-1:photo.jpg' },
+      { kind: 'a contact', blob: `cnt:card-1:photo.jpg:${CARD_1_MAC}` },
     ])('rejects $kind blob of an account the session does not list with a 403', async ({ blob }) => {
       await expectRejected(downloadRequest({ blob, accountId: 'account-2' }), 403, 'Access denied: account not authorized');
     });
@@ -429,10 +433,52 @@ describe('BlobDownloadAuthorizer', () => {
       await expectRejected(downloadRequest(), 403, 'Access denied: invalid blob');
     });
 
-    it.each(['cnt:card-1:photo.jpg', 'prn:principal-1:avatar.png'])('is not asked for %s', async (blob) => {
-      await authorizer.authorize(downloadRequest({ blob }));
+    it('is not asked for a principal blob', async () => {
+      await authorizer.authorize(downloadRequest({ blob: 'prn:principal-1:avatar.png' }));
 
       expect(verifyBlobMac).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('contact blob MAC', () => {
+    beforeEach(() => {
+      // The key store is faked; the fake recomputes the MAC from the payload the authorizer built, with the key.
+      verifyBlobMac.mockImplementation(async (payload: string, mac: string) => {
+        const [tenantId, accountId, cardId] = payload.split('|');
+        return mac === blobMacSignedBy(MAC_KEY, tenantId, accountId, cardId);
+      });
+    });
+
+    it('rejects a contact blob id issued without a MAC with a 403 and never asks the verifier', async () => {
+      await expectRejected(downloadRequest({ blob: 'cnt:card-1:photo.jpg' }), 403, 'Access denied: invalid blob');
+      expect(verifyBlobMac).not.toHaveBeenCalled();
+    });
+
+    it('is verified over the session tenant, the requested account and the card id', async () => {
+      await authorizer.authorize(downloadRequest({ blob: `cnt:card-1:photo.jpg:${CARD_1_MAC}` }));
+
+      expect(verifyBlobMac).toHaveBeenCalledWith('tenant-1|account-1|card-1', CARD_1_MAC, AUTH_KEY_STORE_TABLE);
+    });
+
+    it('serves a contact blob whose MAC was issued for its card, from its prefix under the account', async () => {
+      await expect(authorizer.authorize(downloadRequest({ blob: `cnt:card-1:photo.jpg:${CARD_1_MAC}` })))
+        .resolves.toHaveProperty('uri', '/tenants/tenant-1/accounts/account-1/contacts/card-1/photo.jpg');
+    });
+
+    it('refuses a MAC issued for another card with a 403', async () => {
+      await expectRejected(downloadRequest({ blob: `cnt:card-2:photo.jpg:${CARD_1_MAC}` }), 403, 'Access denied: invalid blob');
+    });
+
+    it('refuses a MAC issued for another account with a 403', async () => {
+      const otherAccountMac = blobMacSignedBy(MAC_KEY, TENANT_ID, 'account-2', 'card-1');
+
+      await expectRejected(downloadRequest({ blob: `cnt:card-1:photo.jpg:${otherAccountMac}` }), 403, 'Access denied: invalid blob');
+    });
+
+    it('refuses a MAC issued for another tenant with a 403', async () => {
+      const otherTenantMac = blobMacSignedBy(MAC_KEY, 'tenant-2', ACCOUNT_ID, 'card-1');
+
+      await expectRejected(downloadRequest({ blob: `cnt:card-1:photo.jpg:${otherTenantMac}` }), 403, 'Access denied: invalid blob');
     });
   });
 
@@ -471,7 +517,7 @@ describe('BlobDownloadAuthorizer', () => {
 
   describe('blob path', () => {
     it('rejects a blob whose path is not safe with a 403', async () => {
-      await expectRejected(downloadRequest({ blob: 'cnt:card-1:..' }), 403, 'Access denied: invalid blob path');
+      await expectRejected(downloadRequest({ blob: 'cnt:card-1:..:mac-value' }), 403, 'Access denied: invalid blob path');
     });
 
     it('is checked after the MAC', async () => {
@@ -485,7 +531,7 @@ describe('BlobDownloadAuthorizer', () => {
     const UNSAFE_ENTITY_IDS   = ['card/1', 'card\\1', 'card\u00001', '..', 'card-1/..'];
     const UNSAFE_ENTITY_BLOBS = UNSAFE_ENTITY_IDS.flatMap((entityId) => [
       `eml:${entityId}:document.pdf:mac-value`,
-      `cnt:${entityId}:photo.jpg`,
+      `cnt:${entityId}:photo.jpg:mac-value`,
       `prn:${entityId}:avatar.png`,
     ]);
 
@@ -498,7 +544,7 @@ describe('BlobDownloadAuthorizer', () => {
     });
 
     it('serves a contact blob whose entity id holds a dot', async () => {
-      const request = downloadRequest({ blob: 'cnt:card.1:photo.jpg' });
+      const request = downloadRequest({ blob: `cnt:card.1:photo.jpg:${blobMacSignedBy(MAC_KEY, TENANT_ID, ACCOUNT_ID, 'card.1')}` });
 
       await authorizer.authorize(request);
 
@@ -509,7 +555,7 @@ describe('BlobDownloadAuthorizer', () => {
   describe('an allowed request', () => {
     it.each([
       { kind: 'an email', blob: 'eml:email-1:document.pdf:mac-value', uri: '/tenants/tenant-1/accounts/account-1/emails/email-1/document.pdf' },
-      { kind: 'a contact', blob: 'cnt:card-1:photo.jpg', uri: '/tenants/tenant-1/accounts/account-1/contacts/card-1/photo.jpg' },
+      { kind: 'a contact', blob: `cnt:card-1:photo.jpg:${CARD_1_MAC}`, uri: '/tenants/tenant-1/accounts/account-1/contacts/card-1/photo.jpg' },
       { kind: 'a principal', blob: 'prn:principal-1:avatar.png', uri: '/tenants/tenant-1/principals/principal-1/avatar.png' },
     ])('is rewritten to the S3 key of $kind blob under the session tenant, without the MAC', async ({ blob, uri }) => {
       const request = downloadRequest({ blob });

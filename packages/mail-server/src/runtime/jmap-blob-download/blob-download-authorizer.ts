@@ -30,8 +30,8 @@ type RejectionContext = { readonly accountId: AccountId };
  * Decides whether a CloudFront origin request for a blob may reach the S3 origin, and rewrites an allowed request to
  * the blob's S3 key. A blob is served to a bearer who presents either a JWT that verifies, together with an HMAC session
  * token issued for the same issuer and audience that lists the requested account, or a personal access token whose
- * lookup row is usable, together with a session token issued to that very token. An email blob also needs the MAC of
- * its id. A CORS preflight is answered without authentication. It decides on the request alone and holds no state between
+ * lookup row is usable, together with a session token issued to that very token. An email, sieve or contact blob also needs
+ * the MAC of its id. A CORS preflight is answered without authentication. It decides on the request alone and holds no state between
  * requests; the key caches live in the verifiers it is handed.
  */
 export class BlobDownloadAuthorizer {
@@ -253,7 +253,7 @@ export class BlobDownloadAuthorizer {
     blob: ParsedBlobId,
     config: Config,
   ): Promise<void> {
-    if (blob.type !== 'email' && blob.type !== 'sieve') {
+    if (blob.type === 'principal') {
       return;
     }
 

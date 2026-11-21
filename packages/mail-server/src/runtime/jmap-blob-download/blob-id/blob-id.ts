@@ -9,7 +9,7 @@ export type EncodedBlobId = Branded<'EncodedBlobId'>;
 
 /**
  * A blob id after base64url decoding: `eml:{emailId}:{path}:{mac}`, `sv:{scriptId}:{path}:{mac}`,
- * `cnt:{cardId}:{path}` or `prn:{principalId}:{path}`. A string of its own kind; `toDecodedBlobId` holds the
+ * `cnt:{cardId}:{path}:{mac}` or `prn:{principalId}:{path}`. A string of its own kind; `toDecodedBlobId` holds the
  * only cast to the brand.
  */
 export type DecodedBlobId = Branded<'DecodedBlobId'>;
@@ -30,11 +30,12 @@ export interface SieveBlob {
   readonly mac:      string | null;
 }
 
-/** A parsed contact blob id. */
+/** A parsed contact blob id; its `mac` is `null` when the id was issued without one, which the authorizer refuses. */
 export interface ContactBlob {
   readonly type:     'contact';
   readonly entityId: string;
   readonly path:     string;
+  readonly mac:      string | null;
 }
 
 /** A parsed principal blob id. */
@@ -44,7 +45,7 @@ export interface PrincipalBlob {
   readonly path:     string;
 }
 
-/** A decoded blob id split into the parts the authorizer acts on. An email or sieve blob carries a MAC. */
+/** A decoded blob id split into the parts the authorizer acts on. An email, sieve or contact blob carries a MAC. */
 export type ParsedBlobId = EmailBlob | SieveBlob | ContactBlob | PrincipalBlob;
 
 export function toEncodedBlobId(raw: string): EncodedBlobId {
