@@ -104,7 +104,7 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
 
     props.auditEventsQueue.grantSend(this);
 
-    props.blobStore.grantEmailBlobWrite(this);
+    props.blobStore.grantEmailBlobReadWriteDelete(this);
     props.blobStore.grantSieveBlobDelete(this);
     props.emailSubmissionQueue.grantSend(this);
 

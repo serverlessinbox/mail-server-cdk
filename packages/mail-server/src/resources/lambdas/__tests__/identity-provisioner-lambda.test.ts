@@ -81,4 +81,19 @@ describe('IdentityProvisionerLambda', () => {
 
     expect(actions).toEqual(expect.arrayContaining(['dynamodb:PutItem', 'sqs:SendMessage', 's3:PutObject']));
   });
+
+  it('reads, writes and deletes email blobs under the email prefix and lists that prefix', () => {
+    const { statements } = synthesize();
+
+    expect(statements).toContainEqual({
+      Action:   ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
+      Effect:   'Allow',
+      Resource: { 'Fn::Join': ['', [expect.anything(), '/tenants/*/accounts/*/emails/*']] },
+    });
+    expect(statements).toContainEqual(expect.objectContaining({
+      Action:    's3:ListBucket',
+      Condition: { StringLike: { 's3:prefix': 'tenants/*/accounts/*/emails/*' } },
+      Effect:    'Allow',
+    }));
+  });
 });

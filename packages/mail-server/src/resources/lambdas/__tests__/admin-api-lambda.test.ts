@@ -161,6 +161,25 @@ describe('AdminApiLambda IAM scoping', () => {
     });
   });
 
+  it('reads, writes and deletes email blobs under the email prefix and lists that prefix', () => {
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectEquals({
+            Action:   ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
+            Effect:   'Allow',
+            Resource: { 'Fn::Join': ['', [Match.anyValue(), '/tenants/*/accounts/*/emails/*']] },
+          }),
+          Match.objectLike({
+            Action:    's3:ListBucket',
+            Condition: { StringLike: { 's3:prefix': 'tenants/*/accounts/*/emails/*' } },
+            Effect:    'Allow',
+          }),
+        ]),
+      },
+    });
+  });
+
   it('sets PAT_TABLE_NAME and requests the principal-revoke grant on the token table for itself', () => {
     Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ PAT_TABLE_NAME: 'pat-table' }) },

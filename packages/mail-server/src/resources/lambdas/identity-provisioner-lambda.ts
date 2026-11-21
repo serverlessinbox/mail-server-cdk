@@ -82,7 +82,7 @@ export class IdentityProvisionerLambda extends GoLambda implements IIdentityProv
     props.auditEventsQueue.grantSend(this);
 
     // Email service: blob store for email bodies/attachments
-    props.blobStore.grantEmailBlobWrite(this);
+    props.blobStore.grantEmailBlobReadWriteDelete(this);
 
     // Submission service: enqueue email submissions
     props.emailSubmissionQueue.grantSend(this);
