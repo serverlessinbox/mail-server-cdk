@@ -96,6 +96,11 @@ export function fakeMailImportRunner(name: string) {
   return { functionName: name, grantInvoke: grantSpy() };
 }
 
+/** Stands in for the `ITantivyIndexer`. */
+export function fakeTantivyIndexer(name: string) {
+  return { functionName: name, grantInvoke: grantSpy() };
+}
+
 /** Stands in for the `ITemplateVersionParam`. */
 export function fakeTemplateVersionParam(parameterName: string) {
   return { parameterName, grantRead: grantSpy() };

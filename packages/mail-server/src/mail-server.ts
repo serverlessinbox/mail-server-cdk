@@ -1,5 +1,5 @@
 import type { IArtifactResolver }                                       from '@serverlessinbox/artifact-registry-cdk';
-import type { QueueEncryptionChoice, VendorLink }                       from '@serverlessinbox/mail-server-cdk-shared';
+import type { VendorLink }                                              from '@serverlessinbox/mail-server-cdk-shared';
 import { ServerlessInboxResourceGroup, setStackNameBase, StackHelpers } from '@serverlessinbox/mail-server-cdk-shared';
 import * as cdk                                                         from 'aws-cdk-lib';
 import { Construct }                                                    from 'constructs';
@@ -93,6 +93,9 @@ export class MailServer extends Construct {
 
     const jobs = new JobsSection(this, 'jobs', { queueEncryption, artifactResolver, data, auth });
 
+    // Search needs only the data stores; the JMAP API invokes its indexer, so it is built before the endpoints.
+    const search = new SearchSection(this, 'search', { artifactResolver, data, queueEncryption });
+
     const expiry = new ExpirySection(this, 'expiry', {
       artifactResolver, data,
       systemSenderAddress: `noreply@${addressing.domains.domainName}`,
@@ -145,7 +148,7 @@ export class MailServer extends Construct {
     const addedApis = apis.addEndpoints({
       artifactResolver, authProvider: props.authProvider, data, auth, email, vendorLink,
       cdnHost:           blobCdn.host,
-      mailServerDomains: addressing.domains, edge, ui, jobs,
+      mailServerDomains: addressing.domains, edge, ui, jobs, search,
       extraAllowedOrigins: props.extraAllowedOrigins,
       enableMcp:           props.enableMcp,
     });
@@ -161,7 +164,7 @@ export class MailServer extends Construct {
     // The bootstrap registers the UIs' OAuth clients, so it needs the UIs and the edge.
     auth.addBootstrap({ email, ui, edge, sesReceivingMode: props.enableReceiving });
 
-    this.addStandaloneSections(artifactResolver, data, queueEncryption, edge, addressing, vendorLink, props.sendStackFailures);
+    this.addStandaloneSections(artifactResolver, data, edge, addressing, vendorLink, props.sendStackFailures);
 
     this.urls         = addressing.urls;
     this.certificates = { edge: edge.edgeCertificate, regional: edge.regionalCertificate };
@@ -175,21 +178,18 @@ export class MailServer extends Construct {
   }
 
   /**
-   * The two sections nothing else reads, so the constructor keeps no reference to either. Nothing waits on search
-   * or ops. Search needs only the data stores. Ops (license refresh, stack-failure detection, cleanup of retained
-   * edge resources) comes after the edge, because the cleanup targets edge resources.
+   * The ops section (license refresh, stack-failure detection, cleanup of retained edge resources), which nothing
+   * else reads, so the constructor keeps no reference to it. It comes after the edge, because the cleanup targets
+   * edge resources.
    */
   private addStandaloneSections(
     artifactResolver: IArtifactResolver,
     data: DataSection,
-    queueEncryption: QueueEncryptionChoice,
     edge: EdgeSection,
     addressing: MailServerAddressing,
     vendorLink: VendorLink,
     sendStackFailures: MailServerProps['sendStackFailures'],
   ): void {
-    new SearchSection(this, 'search', { artifactResolver, data, queueEncryption });
-
     new OpsSection(this, 'ops', {
       artifactResolver, data, edge,
       domainName:       addressing.domains.domainName,

@@ -11,10 +11,12 @@ import type { Stack }                 from 'aws-cdk-lib';
 
 import { newDeployerTestStack }       from '../../../__tests__/deployer-test-helpers';
 import { DataBlobStore }              from '../../../resources/buckets/data-blob-store';
+import { TantivyIndexerLambda }       from '../../../resources/lambdas/tantivy-indexer-lambda';
 import { DataTable }                  from '../../../resources/tables/data-tables';
 import { TantivySearch }              from '../tantivy-search';
 
 interface SynthesizedSearch {
+  readonly search:       TantivySearch;
   readonly template:     Template;
   readonly dlqLogicalId: string;
 }
@@ -28,7 +30,7 @@ const AWS_MANAGED: QueueEncryptionChoice = { kind: 'aws-managed' };
 function synthSearch(queueEncryption: QueueEncryptionChoice): SynthesizedSearch {
   const { stack, artifactResolver } = newDeployerTestStack();
   const indexBucket                 = new DataBlobStore(new Bucket(stack, 'index-bucket'));
-  new TantivySearch(stack, 'tantivy-search', {
+  const search                      = new TantivySearch(stack, 'tantivy-search', {
     indexBucket,
     itemTable:      newTable(stack, 'item-source'),
     configTable:    newTable(stack, 'config-source'),
@@ -39,10 +41,16 @@ function synthSearch(queueEncryption: QueueEncryptionChoice): SynthesizedSearch 
   const template      = Template.fromStack(stack);
   const dlqLogicalIds = Object.keys(template.findResources('AWS::SQS::Queue'));
   expect(dlqLogicalIds).toHaveLength(1);
-  return { template, dlqLogicalId: dlqLogicalIds[0] ?? '' };
+  return { search, template, dlqLogicalId: dlqLogicalIds[0] ?? '' };
 }
 
 describe('TantivySearch', () => {
+  it('exposes the indexer lambda', () => {
+    const { search } = synthSearch(AWS_MANAGED);
+
+    expect(search.indexer).toBeInstanceOf(TantivyIndexerLambda);
+  });
+
   it('gives the indexer the index bucket and the three tables it reads', () => {
     const { template } = synthSearch(AWS_MANAGED);
 

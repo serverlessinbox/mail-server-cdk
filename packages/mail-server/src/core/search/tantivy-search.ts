@@ -3,7 +3,7 @@ import { ComponentDescription, type QueueEncryptionChoice } from '@serverlessinb
 import { Construct }                                        from 'constructs';
 
 import type { IDataBlobStore }                              from '../../resources/buckets/data-blob-store';
-import { TantivyIndexerLambda }                             from '../../resources/lambdas/tantivy-indexer-lambda';
+import { TantivyIndexerLambda, type ITantivyIndexer }       from '../../resources/lambdas/tantivy-indexer-lambda';
 import { TantivyIndexingScheduleDlq }                       from '../../resources/queues/tantivy-indexing-schedule-dlq';
 import type { IDataTable }                                  from '../../resources/tables/data-tables';
 
@@ -21,6 +21,9 @@ export interface TantivySearchProps {
 
 /** The full-text search infrastructure: the Lambda that builds the search index, and the dead-letter queue of its schedule. */
 export class TantivySearch extends Construct {
+  /** The indexer function, as the interface other constructs use to invoke it. */
+  public readonly indexer: ITantivyIndexer;
+
   constructor(scope: Construct, id: string, props: TantivySearchProps) {
     super(scope, id);
     ComponentDescription.describe(this, 'Full-text search — Tantivy (Rust) indexer Lambdas maintaining a search index in S3.');
@@ -29,7 +32,7 @@ export class TantivySearch extends Construct {
       encryption: props.queueEncryption,
     });
 
-    new TantivyIndexerLambda(this, 'tantivy-indexer', {
+    const indexer = new TantivyIndexerLambda(this, 'tantivy-indexer', {
       indexBucket:      props.indexBucket,
       itemTable:        props.itemTable,
       configTable:      props.configTable,
@@ -37,5 +40,7 @@ export class TantivySearch extends Construct {
       artifactResolver: props.artifactResolver,
       indexingScheduleDlq,
     });
+
+    this.indexer = indexer;
   }
 }

@@ -20,7 +20,7 @@ import { App, BootstraplessSynthesizer, CfnResource, TagManager }     from 'aws-
 import type { Construct }                                             from 'constructs';
 
 import { DataBlobStore }                                              from '../../../resources/buckets/data-blob-store';
-import { fakeMailImportRunner }                                       from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
+import { fakeMailImportRunner, fakeTantivyIndexer }                   from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
 import { AuditEventsQueue }                                           from '../../../resources/queues/audit-events-queue';
 import { EmailSendingQueue }                                          from '../../../resources/queues/email-sending-queue';
 import { ImportJobsQueue }                                            from '../../../resources/queues/import-jobs-queue';
@@ -131,6 +131,7 @@ describe('ApisSection', () => {
       edge:              {},
       ui:                { adminUiOrigins: [], webmailUiOrigins: [] },
       jobs:              { importJobsQueue: new ImportJobsQueue(stack, 'import-jobs-queue', { encryption: { kind: 'aws-managed' } }), mailImportRunner: fakeMailImportRunner('mail-import-runner') },
+      search:            { indexer: fakeTantivyIndexer('tantivy-indexer') },
       ...overrides,
     };
   }

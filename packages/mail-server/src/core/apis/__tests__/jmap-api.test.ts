@@ -74,6 +74,11 @@ describe('JmapApi', () => {
         'identity-provisioner-ref',
         'arn:aws:lambda:us-west-2:123456789012:function:identity-provisioner',
       ),
+      tantivyIndexer: LambdaFunction.fromFunctionArn(
+        stack,
+        'tantivy-indexer-ref',
+        'arn:aws:lambda:us-west-2:123456789012:function:tantivy-indexer',
+      ),
       vendorAccountIds: [VENDOR_ACCOUNT_ID],
       ...overrides,
     };

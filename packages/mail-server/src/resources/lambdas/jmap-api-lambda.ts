@@ -16,10 +16,11 @@ import type { IPatTable }                              from '../tables/data-pat-
 import type { IDataTable }                             from '../tables/data-tables';
 
 import type { IIdentityProvisioner }                   from './identity-provisioner-lambda';
+import type { ITantivyIndexer }                        from './tantivy-indexer-lambda';
 
 /**
- * The tables, blob store, queues and identity provisioner the JMAP API reads and writes, plus its CDN
- * host, API base URL and OAuth scope map. The caller creates every resource here.
+ * The tables, blob store, queues, identity provisioner and search indexer the JMAP API reads and writes, plus its
+ * CDN host, API base URL and OAuth scope map. The caller creates every resource here.
  */
 export interface JmapApiLambdaProps {
   readonly configTable:          IConfigTable;
@@ -34,6 +35,8 @@ export interface JmapApiLambdaProps {
   readonly apiBaseUrl:           string;
   readonly artifactResolver:     IArtifactResolver;
   readonly identityProvisioner:  IIdentityProvisioner;
+  /** The search indexer, invoked to index one account whose change backlog is large. */
+  readonly tantivyIndexer: ITantivyIndexer;
   /** The OAuth scope map; delivered to the Go handler in the OAUTH_HANDLER_CONFIG variable. */
   readonly scopeMap: ScopeMap;
   /** Optional: fully-resolved RFC 9728 protected-resource document URL (e.g. https://jmap.example.com/.well-known/oauth-protected-resource).
@@ -44,8 +47,9 @@ export interface JmapApiLambdaProps {
 }
 
 /**
- * The Go Lambda that serves the JMAP API. It does not own the tables, blobs or queues it is given;
- * the state-change fan-out is wired through {@link JmapApiLambda.enableStateChangeFanout}.
+ * The Go Lambda that serves the JMAP API. It does not own the tables, blobs, queues or indexer it is given;
+ * the state-change fan-out is wired through {@link JmapApiLambda.enableStateChangeFanout}. It grants itself
+ * invoke on the search indexer, the one function it may start.
  */
 export class JmapApiLambda extends GoLambda implements IStateChangeSource, IWebSocketCapabilityAdvertiser {
   constructor(scope: Construct, id: string, props: JmapApiLambdaProps) {
@@ -67,6 +71,7 @@ export class JmapApiLambda extends GoLambda implements IStateChangeSource, IWebS
         EMAIL_SUBMISSION_QUEUE_URL:         props.emailSubmissionQueue.queueUrl,
         AUDIT_EVENTS_QUEUE_URL:             props.auditEventsQueue.queueUrl,
         IDENTITY_PROVISIONER_FUNCTION_NAME: props.identityProvisioner.functionName,
+        TANTIVY_INDEXER_FUNCTION_NAME:      props.tantivyIndexer.functionName,
         OAUTH_HANDLER_CONFIG:               JSON.stringify({
           // Go expects map[string][]string; Permission[] is string[] at runtime.
           scopeMap: props.scopeMap,
@@ -97,6 +102,7 @@ export class JmapApiLambda extends GoLambda implements IStateChangeSource, IWebS
     props.auditEventsQueue.grantSend(this);
 
     props.identityProvisioner.grantInvoke(this);
+    props.tantivyIndexer.grantInvoke(this);
 
     this.grantLicenseApiAccess(props.vendorAccountIds);
   }

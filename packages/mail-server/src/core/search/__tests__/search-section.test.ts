@@ -13,6 +13,7 @@ import type { Stack }                                  from 'aws-cdk-lib';
 
 import { newDeployerTestStack, TEST_ARTIFACT_VERSION } from '../../../__tests__/deployer-test-helpers';
 import { DataBlobStore }                               from '../../../resources/buckets/data-blob-store';
+import { TantivyIndexerLambda }                        from '../../../resources/lambdas/tantivy-indexer-lambda';
 import { DataTable }                                   from '../../../resources/tables/data-tables';
 import { SearchSection }                               from '../search-section';
 
@@ -52,6 +53,12 @@ describe('SearchSection', () => {
 
     expect(tags.length).toBeGreaterThan(0);
     expect(new Set(tags)).toEqual(new Set(['search']));
+  });
+
+  it('exposes the indexer lambda', () => {
+    const { stack } = newDeployerTestStack();
+
+    expect(synthSection(stack).indexer).toBeInstanceOf(TantivyIndexerLambda);
   });
 
   it('keeps its child at the id the group node used', () => {

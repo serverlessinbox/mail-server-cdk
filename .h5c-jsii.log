@@ -1,0 +1,12 @@
+(node:48763) [MODULE_NOT_FOUND] Error: debug tried to access supports-color (a peer dependency) but it isn't provided by its ancestors; this makes the require call ambiguous and unsound.
+(Use `node --trace-warnings ...` to show where the warning was created)
+warning JSII6: A "peerDependency" on "@serverlessinbox/artifact-registry-cdk" at "^0.3.0" means you should take a "devDependency" on "@serverlessinbox/artifact-registry-cdk" at "0.3.0" (found "^0.3.0") [metadata/missing-dev-dependency]
+warning JSII6: A "peerDependency" on "aws-cdk-lib" at "^2.261.0" means you should take a "devDependency" on "aws-cdk-lib" at "2.261.0" (found "^2.261.0") [metadata/missing-dev-dependency]
+warning JSII6: A "peerDependency" on "constructs" at "^10.5.0" means you should take a "devDependency" on "constructs" at "10.5.0" (found "^10.5.0") [metadata/missing-dev-dependency]
+
+✨ Successful with warnings
+Errors: 0 | Warnings: 3 | Time: 4.93s
+(node:48763) [MODULE_NOT_FOUND] Error: @serverlessinbox/artifact-registry tried to access @types/semver, but it isn't declared in its dependencies; this makes the require call ambiguous and unsound.
+(node:48763) [MODULE_NOT_FOUND] Error: aws-custom-resources tried to access @types/aws-lambda, but it isn't declared in its dependencies; this makes the require call ambiguous and unsound.
+(node:48763) [MODULE_NOT_FOUND] Error: aws-sdk-client-mock tried to access @smithy/types, but it isn't declared in its dependencies; this makes the require call ambiguous and unsound.
+(node:48763) [MODULE_NOT_FOUND] Error: @types/sinon tried to access @sinonjs/fake-timers, but it isn't declared in its dependencies; this makes the require call ambiguous and unsound.

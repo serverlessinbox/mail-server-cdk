@@ -3,7 +3,7 @@
 /**
  * JmapApiLambda: the environment it hands the Go handler (resource names, hosts, the OAuth scope
  * map and the optional protected-resource URL), the grants it requests for itself on its tables,
- * blob store, queues and identity provisioner, the license API invoke statement it adds itself, and
+ * blob store, queues, identity provisioner and search indexer, the license API invoke statement it adds itself, and
  * the state-change fan-out wiring it takes through enableStateChangeFanout. The statement each requested
  * grant renders is pinned by the resource that owns it.
  */
@@ -20,7 +20,8 @@ import { DataTable }                                                            
 import { JmapApiLambda }                                                        from '../jmap-api-lambda';
 
 import { expectGrantedOnceTo, fakeAuthKeyStoreTable, fakeDataBlobStore,
-  fakeConfigTable, fakeDataTable, fakeIdentityProvisioner, fakeQueue }          from './lambda-wrapper-fakes';
+  fakeConfigTable, fakeDataTable, fakeIdentityProvisioner, fakeQueue,
+  fakeTantivyIndexer }                                                          from './lambda-wrapper-fakes';
 import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
 const PAT_TABLE_ARN  = 'arn:aws:dynamodb:us-west-2:123456789012:table/pat-table';
@@ -37,6 +38,7 @@ function synthesize(oauthProtectedResourceUrl?: string) {
   const emailSubmissionQueue        = fakeQueue('email-submission');
   const auditEventsQueue            = fakeQueue('audit-events');
   const identityProvisioner         = fakeIdentityProvisioner('identity-provisioner');
+  const tantivyIndexer              = fakeTantivyIndexer('tantivy-indexer');
   const lambda                      = new JmapApiLambda(stack, 'jmap-api', {
     configTable,
     itemTable,
@@ -50,12 +52,13 @@ function synthesize(oauthProtectedResourceUrl?: string) {
     apiBaseUrl: 'https://jmap.example.com',
     artifactResolver,
     identityProvisioner,
+    tantivyIndexer,
     scopeMap:         { 'mail.read': [Permission.MAIL_READ_ITEMS] },
     vendorAccountIds: [VENDOR_ACCOUNT_ID],
     oauthProtectedResourceUrl,
   });
 
-  return { lambda, stack, configTable, itemTable, changelogTable, authKeyStoreTable, blobStore, emailSubmissionQueue, auditEventsQueue, identityProvisioner };
+  return { lambda, stack, configTable, itemTable, changelogTable, authKeyStoreTable, blobStore, emailSubmissionQueue, auditEventsQueue, identityProvisioner, tantivyIndexer };
 }
 
 function synthesizeTemplate(oauthProtectedResourceUrl?: string) {
@@ -82,6 +85,10 @@ describe('JmapApiLambda', () => {
         API_BASE_URL:                       'https://jmap.example.com',
         OAUTH_HANDLER_CONFIG:               JSON.stringify({ scopeMap: { 'mail.read': [Permission.MAIL_READ_ITEMS] } }),
       });
+    });
+
+    it('passes the indexer function name to the handler', () => {
+      expect(synthesizeTemplate().environment).toMatchObject({ TANTIVY_INDEXER_FUNCTION_NAME: 'tantivy-indexer' });
     });
 
     it('omits OAUTH_PROTECTED_RESOURCE_URL when no URL is supplied', () => {
@@ -151,6 +158,12 @@ describe('JmapApiLambda', () => {
       expectGrantedOnceTo(emailSubmissionQueue.grantSend, lambda);
       expectGrantedOnceTo(auditEventsQueue.grantSend, lambda);
       expectGrantedOnceTo(identityProvisioner.grantInvoke, lambda);
+    });
+
+    it('asks the indexer to grant it invoke', () => {
+      const { lambda, tantivyIndexer } = synthesize();
+
+      expectGrantedOnceTo(tantivyIndexer.grantInvoke, lambda);
     });
   });
 

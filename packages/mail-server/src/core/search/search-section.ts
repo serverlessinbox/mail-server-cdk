@@ -4,6 +4,7 @@ import { applyServerlessInboxComponentTag } from '@serverlessinbox/mail-server-c
 import { Construct }                        from 'constructs';
 
 import type { IDataBlobStore }              from '../../resources/buckets/data-blob-store';
+import type { ITantivyIndexer }             from '../../resources/lambdas/tantivy-indexer-lambda';
 import type { IDataTable }                  from '../../resources/tables/data-tables';
 
 import { TantivySearch }                    from './tantivy-search';
@@ -26,11 +27,14 @@ export interface SearchSectionProps {
 
 /** Full-text search over the mailbox items. */
 export class SearchSection extends Construct {
+  /** The search indexer function, for the JMAP API to invoke when one account's index is due. */
+  public readonly indexer: ITantivyIndexer;
+
   constructor(scope: Construct, id: string, props: SearchSectionProps) {
     super(scope, id);
     applyServerlessInboxComponentTag(this, 'search');
 
-    new TantivySearch(this, 'tantivy-search', {
+    const tantivySearch = new TantivySearch(this, 'tantivy-search', {
       indexBucket:      props.data.blobStore,
       itemTable:        props.data.itemTable,
       configTable:      props.data.configTable,
@@ -38,5 +42,7 @@ export class SearchSection extends Construct {
       artifactResolver: props.artifactResolver,
       queueEncryption:  props.queueEncryption,
     });
+
+    this.indexer = tantivySearch.indexer;
   }
 }

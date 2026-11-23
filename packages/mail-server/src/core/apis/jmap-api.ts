@@ -24,6 +24,7 @@ import type { IDataBlobStore }                                                  
 import { AuthorizerLambda }                                                     from '../../resources/lambdas/authorizer-lambda';
 import type { IIdentityProvisioner }                                            from '../../resources/lambdas/identity-provisioner-lambda';
 import { JmapApiLambda }                                                        from '../../resources/lambdas/jmap-api-lambda';
+import type { ITantivyIndexer }                                                 from '../../resources/lambdas/tantivy-indexer-lambda';
 import type { IAuditEventsQueue }                                               from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                                              from '../../resources/queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                                              from '../../resources/tables/auth-key-store-table';
@@ -60,6 +61,9 @@ export interface JmapApiProps {
 
   /** Pre-constructed identity-provisioner function. Passed through to JmapApiLambda. */
   readonly identityProvisioner: IIdentityProvisioner;
+
+  /** The search indexer function the JMAP API asks to index one account. Passed through to JmapApiLambda. */
+  readonly tantivyIndexer: ITantivyIndexer;
 
   /** Optional custom domain (e.g. jmap.example.com) to serve this API on. */
   readonly customDomain?: ApiCustomDomainProps;
@@ -206,6 +210,7 @@ export class JmapApi extends Construct {
       apiBaseUrl:                this.url,
       artifactResolver:          props.artifactResolver,
       identityProvisioner:       props.identityProvisioner,
+      tantivyIndexer:            props.tantivyIndexer,
       vendorAccountIds:          props.vendorAccountIds,
       scopeMap:                  props.authProvider.scopeMap,
       oauthProtectedResourceUrl: props.oauthIssuerUrl ? `${this.url}${JmapApi.OAUTH_PROTECTED_RESOURCE_PATH}` : undefined,

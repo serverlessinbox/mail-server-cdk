@@ -9,6 +9,7 @@ import type { IDataBlobStore }                                                  
 import type { IIdentityProvisioner }                                            from '../../resources/lambdas/identity-provisioner-lambda';
 import type { IMailImportRunner }                                               from '../../resources/lambdas/mail-import-runner-lambda';
 import { StateChangeFanoutLambda }                                              from '../../resources/lambdas/state-change-fanout-lambda';
+import type { ITantivyIndexer }                                                 from '../../resources/lambdas/tantivy-indexer-lambda';
 import type { IAuditEventsQueue }                                               from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                                              from '../../resources/queues/email-sending-queue';
 import type { IImportJobsQueue }                                                from '../../resources/queues/import-jobs-queue';
@@ -81,6 +82,12 @@ export interface IApisJobsInputs {
   readonly mailImportRunner: IMailImportRunner;
 }
 
+/** What {@link ApisSection.addEndpoints} uses of the search section. */
+export interface IApisSearchInputs {
+  /** The search indexer, which the JMAP API invokes to index one account. */
+  readonly indexer: ITantivyIndexer;
+}
+
 /** Props of {@link ApisSection}: what the addons and the API endpoints are built from. */
 export interface ApisSectionProps {
   readonly artifactResolver: IArtifactResolver;
@@ -113,6 +120,8 @@ export interface ApisEndpointsProps {
   readonly ui:                IApisUiInputs;
   /** The mail-import queue and runner, from the jobs section. */
   readonly jobs: IApisJobsInputs;
+  /** The search indexer, from the search section. */
+  readonly search: IApisSearchInputs;
   /** Origins allowed to call the admin API and the JMAP API cross-origin, besides the UIs'. */
   readonly extraAllowedOrigins?: string[];
   /** Whether to add the MCP API; it needs the edge section's regional certificate. */
@@ -185,6 +194,7 @@ export class ApisSection extends Construct {
       props.artifactResolver,
       props.authProvider,
       props.vendorLink.vendorAccountIds,
+      props.search.indexer,
     );
 
     const webSocketPush = this.addWebSocketPush(
@@ -291,6 +301,7 @@ export class ApisSection extends Construct {
     artifactResolver: IArtifactResolver,
     authProvider: IAuthProvider,
     vendorAccountIds: string[],
+    indexer: ITantivyIndexer,
   ): JmapApi {
     return new JmapApi(this, 'jmap-api', {
       configTable:       data.configTable,
@@ -306,6 +317,7 @@ export class ApisSection extends Construct {
       artifactResolver,
       authProvider,
       identityProvisioner: auth.identityProvisioner,
+      tantivyIndexer:      indexer,
 
       customDomain,
 
