@@ -3,7 +3,9 @@
 /**
  * ExpirySection tests: the composition of the expiry plane. The section builds the expiry sweeper under its own id,
  * gives it the tables, queue and sender it is passed, grants its role the config table indexes, and hands it the
- * state-change fan-out. The sweeper's own environment and grants are tested in its wrapper's file.
+ * state-change fan-out. The sweeper's own environment and grants are tested in its wrapper's file. The last test
+ * pins a timing relation with the import runner: its asynchronous event age must stay below the sweeper's stale-job
+ * window, so a batch the runner has not yet delivered expires before its job is marked stale.
  */
 
 import { ArtifactZone, PinnedArtifactResolver }       from '@serverlessinbox/artifact-registry-cdk';
@@ -14,12 +16,18 @@ import { App, BootstraplessSynthesizer }              from 'aws-cdk-lib';
 
 import { resourcesOfType }                            from '../../../__tests__/iam-test-helpers';
 import { fakeDataBlobStore, fakePatTable, fakeQueue } from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
+import { MailImportRunnerLambda }                     from '../../../resources/lambdas/mail-import-runner-lambda';
+import { AuthKeyStoreTable }                          from '../../../resources/tables/auth-key-store-table';
 import { DataTable }                                  from '../../../resources/tables/data-tables';
 import { ExpirySection }                              from '../expiry-section';
 
 interface FunctionProperties {
   readonly Environment: { readonly Variables: Record<string, string> };
   readonly Timeout:     number;
+}
+
+interface EventInvokeConfigProperties {
+  readonly MaximumEventAgeInSeconds: number;
 }
 
 function createStack(): cdk.Stack {
@@ -127,5 +135,25 @@ describe('ExpirySection', () => {
     const sweeper = functionWith(Template.fromStack(stack), 'JOB_STALE_AFTER');
     expect(sweeper.Environment.Variables.WEBSOCKET_BROADCAST_FUNCTION_NAME).toBe('fanout-function');
     expect(grantInvoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the import runner event age inside the stale-job window', () => {
+    const { stack } = arrangeSection();
+    new MailImportRunnerLambda(stack, 'import-runner', {
+      artifactResolver:  resolverFor(stack),
+      itemTable:         dataTable(stack, 'import-item-table'),
+      configTable:       dataTable(stack, 'import-config-table'),
+      changelogTable:    dataTable(stack, 'import-changelog-table'),
+      blobStore:         fakeDataBlobStore('import-blob-store'),
+      authKeyStoreTable: new AuthKeyStoreTable(stack, 'import-auth-key-store'),
+    });
+
+    const template      = Template.fromStack(stack);
+    const invokeConfigs = resourcesOfType<EventInvokeConfigProperties>(template, 'AWS::Lambda::EventInvokeConfig');
+    expect(invokeConfigs).toHaveLength(1);
+
+    const sweeper           = functionWith(template, 'JOB_STALE_AFTER');
+    const staleAfterSeconds = Number(sweeper.Environment.Variables.JOB_STALE_AFTER.replace('s', ''));
+    expect(invokeConfigs[0].MaximumEventAgeInSeconds).toBeLessThan(staleAfterSeconds);
   });
 });

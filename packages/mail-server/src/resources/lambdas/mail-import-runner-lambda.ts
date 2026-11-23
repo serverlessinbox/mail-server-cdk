@@ -43,7 +43,7 @@ export class MailImportRunnerLambda extends GoLambda implements IMailImportRunne
       memorySize:                   1024,
       reservedConcurrentExecutions: 3,
       retryAttempts:                2,
-      maxEventAge:                  Duration.hours(6),
+      maxEventAge:                  Duration.hours(1),
       environment:                  {
         ITEM_TABLE_NAME:            props.itemTable.tableName,
         CONFIG_TABLE_NAME:          props.configTable.tableName,

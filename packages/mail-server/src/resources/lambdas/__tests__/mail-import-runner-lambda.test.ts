@@ -25,7 +25,7 @@ import { MailImportRunnerLambda }               from '../mail-import-runner-lamb
 
 const RUNNER_ENVIRONMENT_NAMES = ['AUTH_KEY_STORE_TABLE_NAME', 'BLOB_STORE_NAME', 'CHANGELOG_TABLE_NAME', 'CONFIG_TABLE_NAME', 'IMPORT_MESSAGES_PER_SECOND', 'ITEM_TABLE_NAME', 'SERVICE_NAME'];
 const ITEM_TABLE_ACTIONS       = ['dynamodb:GetItem', 'dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'];
-const SIX_HOURS_IN_SECONDS     = 21600;
+const ONE_HOUR_IN_SECONDS      = 3600;
 const SELF_INVOKE_POLICY_ID    = 'self-invoke-policy';
 
 interface FunctionProperties {
@@ -130,13 +130,13 @@ describe('MailImportRunnerLambda', () => {
     expect(runnerProperties(template).ReservedConcurrentExecutions).toBe(3);
   });
 
-  it('retries an asynchronous invoke twice and drops an event older than six hours, with no failure destination', () => {
+  it('retries an asynchronous invoke twice and drops an event older than one hour, with no failure destination', () => {
     const { template } = arrangeRunner(false);
 
     template.resourceCountIs('AWS::Lambda::EventInvokeConfig', 1);
     template.hasResourceProperties('AWS::Lambda::EventInvokeConfig', {
       MaximumRetryAttempts:     2,
-      MaximumEventAgeInSeconds: SIX_HOURS_IN_SECONDS,
+      MaximumEventAgeInSeconds: ONE_HOUR_IN_SECONDS,
       DestinationConfig:        Match.absent(),
     });
   });
