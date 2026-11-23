@@ -1,8 +1,8 @@
-import { StackNamedTable }     from '@serverlessinbox/mail-server-cdk-shared';
-import { AttributeType }       from 'aws-cdk-lib/aws-dynamodb';
-import { Construct }           from 'constructs';
+import { StackNamedTable }               from '@serverlessinbox/mail-server-cdk-shared';
+import { AttributeType, ProjectionType } from 'aws-cdk-lib/aws-dynamodb';
+import { Construct }                     from 'constructs';
 
-import type { DataTableProps } from './data-table-props';
+import type { DataTableProps }           from './data-table-props';
 
 /**
  * Email and JMAP item storage.
@@ -28,9 +28,10 @@ export class ItemTable extends StackNamedTable {
     });
 
     this.addGlobalSecondaryIndex({
-      indexName:    'gsi2',
-      partitionKey: { name: 'gsi2pk', type: AttributeType.STRING },
-      sortKey:      { name: 'gsi2sk', type: AttributeType.STRING },
+      indexName:      'gsi2',
+      partitionKey:   { name: 'gsi2pk', type: AttributeType.STRING },
+      sortKey:        { name: 'gsi2sk', type: AttributeType.STRING },
+      projectionType: ProjectionType.ALL,
     });
 
     this.addGlobalSecondaryIndex({

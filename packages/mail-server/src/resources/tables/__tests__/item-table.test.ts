@@ -50,4 +50,13 @@ describe('ItemTable', () => {
       TimeToLiveSpecification: { AttributeName: 'ttl', Enabled: true },
     });
   });
+
+  it('projects every attribute on gsi2', () => {
+    const stack = createDataTableStack();
+    new ItemTable(stack, DATA_TABLE_PROPS);
+
+    Template.fromStack(stack).hasResourceProperties('AWS::DynamoDB::Table', {
+      GlobalSecondaryIndexes: Match.arrayWith([Match.objectLike({ IndexName: 'gsi2', Projection: { ProjectionType: 'ALL' } })]),
+    });
+  });
 });
