@@ -1,14 +1,18 @@
-import { Topic }     from 'aws-cdk-lib/aws-sns';
-import { Construct } from 'constructs';
+import type { IFunction }     from 'aws-cdk-lib/aws-lambda';
+import { LambdaSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
+import { Topic }              from 'aws-cdk-lib/aws-sns';
+import { Construct }          from 'constructs';
 
 /**
- * Read-only identity of the SES-notifications SNS topic. No grant method is exposed: the topic is
- * only ever read from inside this package (its ARN for the SES configuration-set event destination,
- * and the topic object itself to add the SQS subscription) — nothing outside grants an IAM
- * principal permission on it.
+ * Identity of the SES-notifications SNS topic. The ARN is used for the SES configuration-set event
+ * destination, and a Lambda subscribes through `addLambdaSubscription`. No IAM grant is exposed: SES
+ * authorizes publishing through the configuration set.
  */
 export interface ISesEventTopic {
   readonly topicArn: string;
+
+  /** Subscribes the function, which the topic then invokes once per notification. */
+  addLambdaSubscription(target: IFunction): void;
 }
 
 /**
@@ -20,7 +24,7 @@ export interface ISesEventTopic {
  * logical ID. A wrapping construct would insert an extra node in front of it, moving that logical
  * ID (and therefore the deployed topic's identity) the moment this class was introduced.
  *
- * Not responsible for the SQS subscription or the SES configuration set — `SesEventProcessing`
+ * Not responsible for the SES configuration set or for choosing the subscriber; `SesEventProcessing`
  * wires those around this topic.
  */
 export class SesEventTopic extends Topic implements ISesEventTopic {
@@ -28,5 +32,9 @@ export class SesEventTopic extends Topic implements ISesEventTopic {
     super(scope, id, {
       displayName: 'Mailbox SES Notifications',
     });
+  }
+
+  public addLambdaSubscription(target: IFunction): void {
+    this.addSubscription(new LambdaSubscription(target));
   }
 }

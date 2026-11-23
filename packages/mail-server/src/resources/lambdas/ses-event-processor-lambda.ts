@@ -1,18 +1,19 @@
 import type { IArtifactResolver }                      from '@serverlessinbox/artifact-registry-cdk';
 import { GoLambda }                                    from '@serverlessinbox/mail-server-cdk-shared';
+import { CfnEventInvokeConfig }                        from 'aws-cdk-lib/aws-lambda';
 import { Duration }                                    from 'aws-cdk-lib';
 import { Construct }                                   from 'constructs';
 
 import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
-import { SesNotificationsQueueEvent }                  from '../events/ses-notifications-queue-event';
 import type { IAuditEventsQueue }                      from '../queues/audit-events-queue';
-import type { ISesEventQueue }                         from '../queues/ses-event-queue';
+import type { ISesEventDeadLetterQueue }               from '../queues/ses-event-dead-letter-queue';
 import type { IDataTable }                             from '../tables/data-tables';
+import type { ISesEventTopic }                         from '../topics/ses-event-topic';
 
 /**
- * The tables, blob store, audit queue and SES event queue the processor reads, writes and consumes.
- * The caller creates every resource here; this Lambda does not own them.
+ * The tables, blob store, audit queue, SES topic and dead-letter queue the processor reads, writes and
+ * notifies. The caller creates every resource here; this Lambda does not own them.
  */
 export interface SesEventProcessorLambdaProps {
   readonly itemTable:         IDataTable;
@@ -21,13 +22,16 @@ export interface SesEventProcessorLambdaProps {
   readonly configTable:       IDataTable;
   readonly blobStore:         IDataBlobStore;
   readonly auditEventsQueue:  IAuditEventsQueue;
-  readonly sesEventQueue:     ISesEventQueue;
+  readonly topic:             ISesEventTopic;
+  readonly deadLetterQueue:   ISesEventDeadLetterQueue;
   readonly artifactResolver:  IArtifactResolver;
 }
 
 /**
- * Consumes the SES-notifications queue via its own SQS event source mapping. Owns both the mapping
- * and the consume grant; no other construct wires this Lambda to a queue.
+ * Invoked by the SES-notifications topic, one asynchronous invocation per notification. Its invoke
+ * configuration retries a failed run twice and then sends the event to the dead-letter queue. Owns the
+ * topic subscription, the invoke configuration and the send grant on the dead-letter queue; no other
+ * construct wires this Lambda to them.
  */
 export class SesEventProcessorLambda extends GoLambda implements IStateChangeSource {
   constructor(scope: Construct, id: string, props: SesEventProcessorLambdaProps) {
@@ -44,6 +48,7 @@ export class SesEventProcessorLambda extends GoLambda implements IStateChangeSou
         CONFIG_TABLE_NAME:        props.configTable.tableName,
         BLOB_STORE_NAME:          props.blobStore.bucketName,
         AUDIT_EVENTS_QUEUE_URL:   props.auditEventsQueue.queueUrl,
+        SES_EVENT_TOPIC_ARN:      props.topic.topicArn,
       },
     });
 
@@ -53,10 +58,21 @@ export class SesEventProcessorLambda extends GoLambda implements IStateChangeSou
     props.configTable.grantReadWrite(this);
     props.blobStore.grantEmailBlobWrite(this);
     props.auditEventsQueue.grantSend(this);
+    props.deadLetterQueue.grantSend(this);
 
-    props.sesEventQueue.grantConsume(this);
+    props.topic.addLambdaSubscription(this);
 
-    new SesNotificationsQueueEvent(this, 'ses-notifications-queue', { target: this, queue: props.sesEventQueue });
+    new CfnEventInvokeConfig(this, 'event-invoke-config', {
+      functionName:             this.functionName,
+      qualifier:                '$LATEST',
+      maximumRetryAttempts:     2,
+      maximumEventAgeInSeconds: Duration.hours(6).toSeconds(),
+      destinationConfig:        {
+        onFailure: {
+          destination: props.deadLetterQueue.queueArn,
+        },
+      },
+    });
   }
 
   public enableStateChangeFanout(stateChangeFanout: IStateChangeFanout): void {

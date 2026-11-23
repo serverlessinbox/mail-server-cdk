@@ -1,12 +1,13 @@
 /**
- * SesEventProcessing wires the SES configuration set, the notifications topic and queue, and the
- * `ses-event-processor` Lambda. These tests pin the wiring this construct owns: SES publishes to the
- * topic through the configuration set, the Lambda consumes the queue subscribed to that topic, and the
- * state-change fan-out reaches the Lambda. A break here silently drops bounce and complaint feedback.
+ * SesEventProcessing wires the SES configuration set, the notifications topic, the `ses-event-processor`
+ * Lambda and its dead-letter queue. These tests pin the wiring this construct owns: SES publishes to the
+ * topic through the configuration set, the topic invokes the Lambda, failed events go to the dead-letter
+ * queue, and the state-change fan-out reaches the Lambda. A break here silently drops bounce and complaint
+ * feedback.
  */
 import { ArtifactZone, PinnedArtifactResolver }             from '@serverlessinbox/artifact-registry-cdk';
 import type { IArtifactResolver }                           from '@serverlessinbox/artifact-registry-cdk';
-import { Capture, Match, Template }                         from 'aws-cdk-lib/assertions';
+import { Match, Template }                                  from 'aws-cdk-lib/assertions';
 import { Table, AttributeType }                             from 'aws-cdk-lib/aws-dynamodb';
 import { Bucket }                                           from 'aws-cdk-lib/aws-s3';
 import * as cdk                                             from 'aws-cdk-lib';
@@ -75,15 +76,37 @@ describe('SesEventProcessing', () => {
     expect(stack.resolve(sut.sesConfigSetName)).toEqual({ Ref: configSetId });
   });
 
-  it('feeds the Lambda from the queue that is subscribed to the notifications topic', () => {
+  it('subscribes the Lambda to the notifications topic, with no queue or event source mapping between them', () => {
+    const stack = createStack();
+    new SesEventProcessing(stack, 'ses-event-processing', createProps(stack));
+
+    const template   = Template.fromStack(stack);
+    const [topicId]  = Object.keys(template.findResources('AWS::SNS::Topic'));
+    const [lambdaId] = Object.keys(template.findResources('AWS::Lambda::Function'));
+    template.resourceCountIs('AWS::SNS::Subscription', 1);
+    template.hasResourceProperties('AWS::SNS::Subscription', {
+      Protocol: 'lambda',
+      TopicArn: { Ref: topicId },
+      Endpoint: { 'Fn::GetAtt': [lambdaId, 'Arn'] },
+    });
+    template.resourceCountIs('AWS::Lambda::EventSourceMapping', 0);
+  });
+
+  it('sends failed events to the dead-letter queue at its existing construct path and logical ID', () => {
     const stack = createStack();
     new SesEventProcessing(stack, 'ses-event-processing', createProps(stack));
 
     const template = Template.fromStack(stack);
+    const dlqNode  = stack.node.findAll().find((node) => node.node.path === 'TestStack/ses-event-processing/ses-event-queue-dlq');
+    if (dlqNode?.node.defaultChild === undefined) {
+      throw new Error('no dead-letter queue at TestStack/ses-event-processing/ses-event-queue-dlq');
+    }
+    const dlqLogicalId = stack.getLogicalId(dlqNode.node.defaultChild as cdk.CfnResource);
 
-    const subscribedQueueArn = new Capture();
-    template.hasResourceProperties('AWS::SNS::Subscription', { Protocol: 'sqs', Endpoint: subscribedQueueArn });
-    template.hasResourceProperties('AWS::Lambda::EventSourceMapping', { EventSourceArn: subscribedQueueArn.asObject() });
+    expect(Object.keys(template.findResources('AWS::SQS::Queue'))).toContain(dlqLogicalId);
+    template.hasResourceProperties('AWS::Lambda::EventInvokeConfig', {
+      DestinationConfig: { OnFailure: { Destination: { 'Fn::GetAtt': [dlqLogicalId, 'Arn'] } } },
+    });
   });
 
   it('enableStateChangeFanout sets the state-change fan-out function name on the processor Lambda', () => {

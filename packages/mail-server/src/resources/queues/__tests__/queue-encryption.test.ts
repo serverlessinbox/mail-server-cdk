@@ -1,14 +1,12 @@
 /**
  * Every queue class maps a QueueEncryptionChoice variant the same way, on the queue and on its
  * dead-letter queue. These tests pin the rendered encryption of every AWS::SQS::Queue in the template for
- * each variant, and that SES event queue lets SNS use the customer-managed key it is given. A break here
- * leaves a queue silently less encrypted than the operator chose, or a topic unable to deliver to its queue.
+ * each variant. A break here leaves a queue silently less encrypted than the operator chose.
  */
 
 import type { QueueEncryptionChoice }    from '@serverlessinbox/mail-server-cdk-shared';
 import { Match, Template }               from 'aws-cdk-lib/assertions';
 import * as kms                          from 'aws-cdk-lib/aws-kms';
-import { Topic }                         from 'aws-cdk-lib/aws-sns';
 import * as cdk                          from 'aws-cdk-lib';
 import { App, BootstraplessSynthesizer } from 'aws-cdk-lib';
 
@@ -16,7 +14,7 @@ import { AuditEventsQueue }              from '../audit-events-queue';
 import { EmailProcessingQueue }          from '../email-processing-queue';
 import { EmailSendingQueue }             from '../email-sending-queue';
 import { ImportJobsQueue }               from '../import-jobs-queue';
-import { SesEventQueue }                 from '../ses-event-queue';
+import { SesEventDeadLetterQueue }       from '../ses-event-dead-letter-queue';
 import { TantivyIndexingScheduleDlq }    from '../tantivy-indexing-schedule-dlq';
 
 type Variant = 'aws-managed' | 'unencrypted' | 'kms';
@@ -34,7 +32,7 @@ const QUEUE_CLASSES: ReadonlyArray<readonly [string, QueueBuilder]> = [
   ['ImportJobsQueue', (stack, encryption) => new ImportJobsQueue(stack, 'queue', { encryption })],
   ['TantivyIndexingScheduleDlq', (stack, encryption) => new TantivyIndexingScheduleDlq(stack, 'queue', { encryption })],
   ['EmailProcessingQueue', (stack, encryption) => new EmailProcessingQueue(stack, 'queue', { encryption })],
-  ['SesEventQueue', (stack, encryption) => new SesEventQueue(stack, 'queue', { topic: new Topic(stack, 'ses-topic'), encryption })],
+  ['SesEventDeadLetterQueue', (stack, encryption) => new SesEventDeadLetterQueue(stack, 'queue', { encryption })],
 ];
 
 function newStack(): cdk.Stack {

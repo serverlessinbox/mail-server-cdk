@@ -1,52 +1,53 @@
 /// <reference types="jest" />
 
 /**
- * SesEventProcessorLambda: the names it hands the Go handler, the grants it requests for itself on
- * its tables, blob store and queues, the queue event it registers, and the state-change fan-out wiring.
- * The statement each grant renders and the mapping the event renders are pinned by the resource and
- * the event that own them, not here.
+ * SesEventProcessorLambda: the names it hands the Go handler, the grants it requests for itself, its
+ * subscription to the SES notifications topic, and its asynchronous invoke configuration (the retries and
+ * the dead-letter destination). The statement each grant renders is pinned by the resource that owns it.
  */
 
 import { Template }                                                         from 'aws-cdk-lib/assertions';
+import type { Grant, IGrantable }                                           from 'aws-cdk-lib/aws-iam';
 
 import type { IStateChangeFanout }                                          from '../../../contracts/state-change-fanout';
-import { SesNotificationsQueueEvent }                                       from '../../events/ses-notifications-queue-event';
+import type { ISesEventDeadLetterQueue }                                    from '../../queues/ses-event-dead-letter-queue';
+import type { ISesEventTopic }                                              from '../../topics/ses-event-topic';
 import { SesEventProcessorLambda }                                          from '../ses-event-processor-lambda';
 
 import { expectGrantedOnceTo, fakeDataBlobStore, fakeDataTable, fakeQueue } from './lambda-wrapper-fakes';
 import { arrangeWrapperStack, onlyLambdaOf }                                from './lambda-wrapper-helpers';
 
-jest.mock('../../events/ses-notifications-queue-event');
+const DEAD_LETTER_QUEUE_ARN = 'arn:fake:ses-event-dead-letter-queue';
+const TOPIC_ARN             = 'arn:fake:ses-notifications-topic';
 
 function synthesize() {
-  const { stack, artifactResolver } = arrangeWrapperStack();
-  const itemTable                   = fakeDataTable('item-table');
-  const changelogTable              = fakeDataTable('changelog-table');
-  const mailFeedbackTable           = fakeDataTable('mail-feedback-table');
-  const configTable                 = fakeDataTable('config-table');
-  const blobStore                   = fakeDataBlobStore('blob-store');
-  const auditEventsQueue            = fakeQueue('audit-events');
-  const sesEventQueue               = fakeQueue('ses-events');
-  const lambda                      = new SesEventProcessorLambda(stack, 'ses-event-processor', {
+  const { stack, artifactResolver }               = arrangeWrapperStack();
+  const itemTable                                 = fakeDataTable('item-table');
+  const changelogTable                            = fakeDataTable('changelog-table');
+  const mailFeedbackTable                         = fakeDataTable('mail-feedback-table');
+  const configTable                               = fakeDataTable('config-table');
+  const blobStore                                 = fakeDataBlobStore('blob-store');
+  const auditEventsQueue                          = fakeQueue('audit-events');
+  const topic: ISesEventTopic                     = { topicArn: TOPIC_ARN, addLambdaSubscription: jest.fn() };
+  const deadLetterGrantSend                       = jest.fn<Grant, [IGrantable]>();
+  const deadLetterQueue: ISesEventDeadLetterQueue = { queueArn: DEAD_LETTER_QUEUE_ARN, grantSend: deadLetterGrantSend };
+  const lambda                                    = new SesEventProcessorLambda(stack, 'ses-event-processor', {
     itemTable,
     changelogTable,
     mailFeedbackTable,
     configTable,
     blobStore,
     auditEventsQueue,
-    sesEventQueue,
+    topic,
+    deadLetterQueue,
     artifactResolver,
   });
 
-  return { lambda, stack, itemTable, changelogTable, mailFeedbackTable, configTable, blobStore, auditEventsQueue, sesEventQueue };
+  return { lambda, stack, itemTable, changelogTable, mailFeedbackTable, configTable, blobStore, auditEventsQueue, topic, deadLetterGrantSend };
 }
 
 describe('SesEventProcessorLambda', () => {
-  beforeEach(() => {
-    jest.mocked(SesNotificationsQueueEvent).mockClear();
-  });
-
-  it('passes the table names, the blob store name and the audit queue URL to the handler', () => {
+  it('passes the table names, the blob store name, the audit queue URL and the topic ARN to the handler', () => {
     const { stack } = synthesize();
 
     expect(onlyLambdaOf(Template.fromStack(stack)).environment).toMatchObject({
@@ -56,6 +57,7 @@ describe('SesEventProcessorLambda', () => {
       CONFIG_TABLE_NAME:        'config-table',
       BLOB_STORE_NAME:          'blob-store',
       AUDIT_EVENTS_QUEUE_URL:   'https://sqs.fake/audit-events',
+      SES_EVENT_TOPIC_ARN:      TOPIC_ARN,
     });
   });
 
@@ -74,18 +76,33 @@ describe('SesEventProcessorLambda', () => {
     expectGrantedOnceTo(blobStore.grantEmailBlobWrite, lambda);
   });
 
-  it('requests send on the audit-events queue and consume on the SES-event queue for itself', () => {
-    const { lambda, auditEventsQueue, sesEventQueue } = synthesize();
+  it('requests send on the audit-events queue and on the dead-letter queue for itself', () => {
+    const { lambda, auditEventsQueue, deadLetterGrantSend } = synthesize();
 
     expectGrantedOnceTo(auditEventsQueue.grantSend, lambda);
-    expectGrantedOnceTo(sesEventQueue.grantConsume, lambda);
+    expect(deadLetterGrantSend).toHaveBeenCalledTimes(1);
+    expect(deadLetterGrantSend).toHaveBeenCalledWith(lambda);
   });
 
-  it('registers one queue event that delivers the SES-event queue to itself', () => {
-    const { lambda, sesEventQueue } = synthesize();
+  it('subscribes itself to the SES notifications topic', () => {
+    const { lambda, topic } = synthesize();
 
-    expect(SesNotificationsQueueEvent).toHaveBeenCalledTimes(1);
-    expect(SesNotificationsQueueEvent).toHaveBeenCalledWith(lambda, 'ses-notifications-queue', { target: lambda, queue: sesEventQueue });
+    expect(topic.addLambdaSubscription).toHaveBeenCalledTimes(1);
+    expect(topic.addLambdaSubscription).toHaveBeenCalledWith(lambda);
+  });
+
+  it('retries a failed event twice and sends it to the dead-letter queue, with no event source mapping', () => {
+    const { stack } = synthesize();
+    const template  = Template.fromStack(stack);
+
+    template.resourceCountIs('AWS::Lambda::EventInvokeConfig', 1);
+    template.hasResourceProperties('AWS::Lambda::EventInvokeConfig', {
+      Qualifier:                '$LATEST',
+      MaximumRetryAttempts:     2,
+      MaximumEventAgeInSeconds: 6 * 60 * 60,
+      DestinationConfig:        { OnFailure: { Destination: DEAD_LETTER_QUEUE_ARN } },
+    });
+    template.resourceCountIs('AWS::Lambda::EventSourceMapping', 0);
   });
 
   it('enableStateChangeFanout sets WEBSOCKET_BROADCAST_FUNCTION_NAME and lets the state-change fan-out grant itself invokable', () => {

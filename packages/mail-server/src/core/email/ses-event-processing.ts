@@ -7,7 +7,7 @@ import type { IStateChangeFanout, IStateChangeSource }              from '../../
 import type { IDataBlobStore }                                      from '../../resources/buckets/data-blob-store';
 import { SesEventProcessorLambda }                                  from '../../resources/lambdas/ses-event-processor-lambda';
 import type { IAuditEventsQueue }                                   from '../../resources/queues/audit-events-queue';
-import { SesEventQueue }                                            from '../../resources/queues/ses-event-queue';
+import { SesEventDeadLetterQueue }                                  from '../../resources/queues/ses-event-dead-letter-queue';
 import type { IDataTable }                                          from '../../resources/tables/data-tables';
 import { SesEventTopic }                                            from '../../resources/topics/ses-event-topic';
 
@@ -21,14 +21,14 @@ export interface SesEventProcessingProps {
   readonly auditEventsQueue:  IAuditEventsQueue;
   readonly artifactResolver:  IArtifactResolver;
 
-  /** The encryption of the SES event queue. */
+  /** The encryption of the dead-letter queue that keeps failed SES events. */
   readonly queueEncryption: QueueEncryptionChoice;
 }
 
 /**
  * SES event processing: an SES configuration set publishing bounce, complaint, delivery, send,
- * reject and delivery-delay events to an SNS topic, a queue subscribed to that topic, and the
- * Lambda that consumes the queue.
+ * reject and delivery-delay events to an SNS topic, the topic invoking the Lambda that handles them,
+ * and a dead-letter queue that keeps the events the Lambda fails.
  */
 export class SesEventProcessing extends Construct {
   public readonly sesConfigSetName: string;
@@ -40,9 +40,7 @@ export class SesEventProcessing extends Construct {
 
     const sesEventTopic = new SesEventTopic(this, 'ses-notifications-topic');
 
-    // A customer-managed key needs a key policy that lets the topic deliver; SesEventQueue adds it.
-    const sesEventQueue = new SesEventQueue(this, 'ses-event-queue', {
-      topic:      sesEventTopic,
+    const sesEventDeadLetterQueue = new SesEventDeadLetterQueue(this, 'ses-event-queue-dlq', {
       encryption: props.queueEncryption,
     });
 
@@ -74,8 +72,9 @@ export class SesEventProcessing extends Construct {
       configTable:       props.configTable,
       blobStore:         props.blobStore,
       auditEventsQueue:  props.auditEventsQueue,
-      sesEventQueue,
-      artifactResolver: props.artifactResolver,
+      topic:             sesEventTopic,
+      deadLetterQueue:   sesEventDeadLetterQueue,
+      artifactResolver:  props.artifactResolver,
     });
   }
 
