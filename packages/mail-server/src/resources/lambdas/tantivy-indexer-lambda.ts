@@ -39,7 +39,7 @@ export class TantivyIndexerLambda extends GoLambda implements ITantivyIndexer {
       pipeline:         'mail-in',
       artifactResolver: props.artifactResolver,
       timeout:          Duration.minutes(5),
-      memorySize:       1024,
+      memorySize:       2048,
       environment:      {
         INDEX_BUCKET_NAME:    props.indexBucket.bucketName,
         ITEM_TABLE_NAME:      props.itemTable.tableName,

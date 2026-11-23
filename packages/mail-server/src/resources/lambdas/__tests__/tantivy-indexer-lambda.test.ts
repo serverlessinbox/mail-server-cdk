@@ -3,8 +3,9 @@
 /**
  * TantivyIndexerLambda wrapper tests.
  *
- * Pins the environment names the indexer reads by name, and that it reads the item, config and
- * changelog tables without writing them, and reads and writes only the search index in the bucket.
+ * Pins the environment names the indexer reads by name, that it reads the item, config and
+ * changelog tables without writing them, that it reads and writes only the search index in the bucket,
+ * and that it runs with 2048 MB of memory.
  */
 
 import { actionsOf }                         from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
@@ -20,7 +21,7 @@ import { TantivyIndexerLambda }              from '../tantivy-indexer-lambda';
 import { arrangeWrapperStack, onlyLambdaOf } from './lambda-wrapper-helpers';
 import type { SynthesizedLambda }            from './lambda-wrapper-helpers';
 
-function synthesize(): SynthesizedLambda {
+function synthesizeTemplate(): Template {
   const { stack, artifactResolver } = arrangeWrapperStack();
   const dataTable                   = (id: string): DataTable => new DataTable(new Table(stack, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
 
@@ -33,10 +34,18 @@ function synthesize(): SynthesizedLambda {
     indexingScheduleDlq: new Queue(stack, 'indexing-schedule-dlq'),
   });
 
-  return onlyLambdaOf(Template.fromStack(stack));
+  return Template.fromStack(stack);
+}
+
+function synthesize(): SynthesizedLambda {
+  return onlyLambdaOf(synthesizeTemplate());
 }
 
 describe('TantivyIndexerLambda', () => {
+  it('gives the indexer 2048 MB of memory for the rebuild of a large account', () => {
+    synthesizeTemplate().hasResourceProperties('AWS::Lambda::Function', { MemorySize: 2048 });
+  });
+
   it('sets the index bucket and the three table names the indexer reads', () => {
     expect(Object.keys(synthesize().environment)).toEqual(expect.arrayContaining([
       'INDEX_BUCKET_NAME',
