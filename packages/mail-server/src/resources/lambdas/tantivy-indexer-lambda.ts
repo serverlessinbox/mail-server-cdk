@@ -39,6 +39,7 @@ export class TantivyIndexerLambda extends GoLambda {
     });
 
     props.indexBucket.grantSearchIndexReadWrite(this);
+    props.indexBucket.grantEmailBlobRead(this);
     props.itemTable.grantRead(this);
     props.configTable.grantRead(this);
     props.changelogTable.grantRead(this);

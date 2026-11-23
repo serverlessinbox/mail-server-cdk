@@ -59,4 +59,19 @@ describe('TantivyIndexerLambda', () => {
 
     expect(actions).toEqual(expect.arrayContaining(['s3:GetObject', 's3:PutObject']));
   });
+
+  it('reads the mail text objects under the emails prefix and lists that prefix only', () => {
+    const { statements } = synthesize();
+
+    expect(statements).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        Action:   's3:GetObject',
+        Resource: { 'Fn::Join': ['', [expect.anything(), '/tenants/*/accounts/*/emails/*']] },
+      }),
+      expect.objectContaining({
+        Action:    's3:ListBucket',
+        Condition: { StringLike: { 's3:prefix': 'tenants/*/accounts/*/emails/*' } },
+      }),
+    ]));
+  });
 });

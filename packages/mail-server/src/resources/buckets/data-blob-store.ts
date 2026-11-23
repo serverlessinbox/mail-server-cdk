@@ -15,7 +15,11 @@ export interface IDataBlobStore {
   /** Grants `grantee` `s3:PutObject` on the per-account email-blob key prefix. */
   grantEmailBlobWrite(grantee: IGrantable): void;
 
-  /** Grants `grantee` `s3:GetObject` on the per-account email-blob key prefix. */
+  /**
+   * Grants `grantee` `s3:GetObject` on the per-account email-blob key prefix, plus `s3:ListBucket`
+   * scoped to that same prefix. Without the list action S3 answers a missing object with "access denied"
+   * instead of "not found".
+   */
   grantEmailBlobRead(grantee: IGrantable): void;
 
   /**
@@ -103,6 +107,12 @@ export class DataBlobStore implements IDataBlobStore {
       resourceArns: [this.bucket.arnForObjects(DataBlobStore.EMAIL_BLOB_KEY_PATTERN)],
     });
     this.bucket.encryptionKey?.grant(grantee, 'kms:Decrypt', 'kms:DescribeKey');
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['s3:ListBucket'],
+      resourceArns: [this.bucket.bucketArn],
+      conditions:   { StringLike: { 's3:prefix': DataBlobStore.EMAIL_BLOB_KEY_PATTERN } },
+    });
   }
 
   public grantEmailBlobReadWriteDelete(grantee: IGrantable): void {

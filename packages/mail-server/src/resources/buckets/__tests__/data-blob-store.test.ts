@@ -40,10 +40,11 @@ const GRANT_CASES: GrantCase[] = [
     kmsActions: ['kms:GenerateDataKey*', 'kms:DescribeKey'],
   },
   {
-    method:     'grantEmailBlobRead',
-    s3Actions:  ['s3:GetObject'],
-    keyPattern: EMAIL_PATTERN,
-    kmsActions: ['kms:Decrypt', 'kms:DescribeKey'],
+    method:      'grantEmailBlobRead',
+    s3Actions:   ['s3:GetObject'],
+    keyPattern:  EMAIL_PATTERN,
+    kmsActions:  ['kms:Decrypt', 'kms:DescribeKey'],
+    listsPrefix: true,
   },
   {
     method:      'grantEmailBlobReadWriteDelete',
