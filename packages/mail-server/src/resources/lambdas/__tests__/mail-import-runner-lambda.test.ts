@@ -1,9 +1,10 @@
 /// <reference types="jest" />
 
 /**
- * MailImportRunnerLambda tests: the environment the runner is given, the grants it gives itself and its timeout.
- * The grants are read from the synthesized template with the real resources, so the blob statements are the real
- * `grantEmailBlobWrite` ones, not a fake. Each assertion here is the only guard for its rule.
+ * MailImportRunnerLambda tests: the environment the runner is given, the grants it gives itself, its timeout, its
+ * concurrency and retry settings, and the policy that lets it invoke itself for the next batch. The grants are read
+ * from the synthesized template with the real resources, so the blob statements are the real `grantEmailBlobWrite`
+ * ones, not a fake. Each assertion here is the only guard for its rule.
  */
 
 import { ArtifactZone, PinnedArtifactResolver } from '@serverlessinbox/artifact-registry-cdk';
@@ -16,19 +17,22 @@ import { App, BootstraplessSynthesizer }        from 'aws-cdk-lib';
 
 import { resourcesOfType }                      from '../../../__tests__/iam-test-helpers';
 import type { IStateChangeFanout }              from '../../../contracts/state-change-fanout';
+import { defaultCfnResource }                   from '../../../utils/cfn-resource';
 import { DataBlobStore }                        from '../../buckets/data-blob-store';
-import { ImportJobsQueue }                      from '../../queues/import-jobs-queue';
 import { AuthKeyStoreTable }                    from '../../tables/auth-key-store-table';
 import { DataTable }                            from '../../tables/data-tables';
 import { MailImportRunnerLambda }               from '../mail-import-runner-lambda';
 
-const RUNNER_ENVIRONMENT_NAMES = ['AUTH_KEY_STORE_TABLE_NAME', 'BLOB_STORE_NAME', 'CHANGELOG_TABLE_NAME', 'CONFIG_TABLE_NAME', 'IMPORT_JOBS_QUEUE_URL', 'IMPORT_MESSAGES_PER_SECOND', 'ITEM_TABLE_NAME', 'SERVICE_NAME'];
+const RUNNER_ENVIRONMENT_NAMES = ['AUTH_KEY_STORE_TABLE_NAME', 'BLOB_STORE_NAME', 'CHANGELOG_TABLE_NAME', 'CONFIG_TABLE_NAME', 'IMPORT_MESSAGES_PER_SECOND', 'ITEM_TABLE_NAME', 'SERVICE_NAME'];
 const ITEM_TABLE_ACTIONS       = ['dynamodb:GetItem', 'dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'];
+const SIX_HOURS_IN_SECONDS     = 21600;
+const SELF_INVOKE_POLICY_ID    = 'self-invoke-policy';
 
 interface FunctionProperties {
-  readonly Environment: { readonly Variables: Record<string, string> };
-  readonly Timeout:     number;
-  readonly MemorySize:  number;
+  readonly Environment:                   { readonly Variables: Record<string, string> };
+  readonly Timeout:                       number;
+  readonly MemorySize:                    number;
+  readonly ReservedConcurrentExecutions?: number;
 }
 
 interface PolicyStatement {
@@ -66,7 +70,7 @@ function dataTable(stack: cdk.Stack, id: string): DataTable {
 }
 
 /**
- * Synthesizes the runner with the real tables, blob bucket, queue and auth key store, encrypted with a customer key when asked.
+ * Synthesizes the runner with the real tables, blob bucket and auth key store, encrypted with a customer key when asked.
  * When a state-change fan-out is given, the runner is pointed at it before the template is taken.
  */
 function arrangeRunner(encrypted: boolean, stateChangeFanout?: IStateChangeFanout) {
@@ -79,7 +83,6 @@ function arrangeRunner(encrypted: boolean, stateChangeFanout?: IStateChangeFanou
     configTable:       dataTable(stack, 'config-table'),
     changelogTable:    dataTable(stack, 'changelog-table'),
     blobStore:         new DataBlobStore(new Bucket(stack, 'blob-bucket')),
-    importJobsQueue:   new ImportJobsQueue(stack, 'import-jobs-queue', { encryption: { kind: 'aws-managed' } }),
     authKeyStoreTable: new AuthKeyStoreTable(stack, 'auth-key-store', key),
   });
   if (stateChangeFanout) {
@@ -121,6 +124,29 @@ describe('MailImportRunnerLambda', () => {
     expect(runner.MemorySize).toBe(1024);
   });
 
+  it('shares three reserved executions with the connection check and no more', () => {
+    const { template } = arrangeRunner(false);
+
+    expect(runnerProperties(template).ReservedConcurrentExecutions).toBe(3);
+  });
+
+  it('retries an asynchronous invoke twice and drops an event older than six hours, with no failure destination', () => {
+    const { template } = arrangeRunner(false);
+
+    template.resourceCountIs('AWS::Lambda::EventInvokeConfig', 1);
+    template.hasResourceProperties('AWS::Lambda::EventInvokeConfig', {
+      MaximumRetryAttempts:     2,
+      MaximumEventAgeInSeconds: SIX_HOURS_IN_SECONDS,
+      DestinationConfig:        Match.absent(),
+    });
+  });
+
+  it('has no event source mapping: the runner is invoked, never polling a queue', () => {
+    const { template } = arrangeRunner(false);
+
+    template.resourceCountIs('AWS::Lambda::EventSourceMapping', 0);
+  });
+
   it('writes blobs with s3:PutObject only, so the runner reads no mail blob (C18)', () => {
     const { template } = arrangeRunner(false);
 
@@ -146,6 +172,35 @@ describe('MailImportRunnerLambda', () => {
         Statement: Match.arrayWith([Match.objectLike({ Action: ITEM_TABLE_ACTIONS, Resource: Match.arrayWith([itemTableArn]) })]),
       },
     });
+  });
+
+  it('grants itself lambda:InvokeFunction on its own ARN, in a policy holding only that statement', () => {
+    const { template, runner, stack } = arrangeRunner(false);
+    const functionLogicalId           = stack.getLogicalId(defaultCfnResource(runner));
+    const selfInvokePolicyId          = stack.getLogicalId(defaultCfnResource(runner.node.findChild(SELF_INVOKE_POLICY_ID)));
+
+    const selfInvokePolicies = template.findResources('AWS::IAM::Policy', {
+      Properties: {
+        PolicyDocument: {
+          Statement: Match.arrayEquals([Match.objectLike({
+            Action:   'lambda:InvokeFunction',
+            Resource: { 'Fn::GetAtt': [functionLogicalId, 'Arn'] },
+          })]),
+        },
+      },
+    });
+    expect(Object.keys(selfInvokePolicies)).toEqual([selfInvokePolicyId]);
+  });
+
+  it('keeps the self-invoke policy out of the function DependsOn, so the function does not wait on it', () => {
+    const { template, runner, stack } = arrangeRunner(false);
+    const selfInvokePolicyId          = stack.getLogicalId(defaultCfnResource(runner.node.findChild(SELF_INVOKE_POLICY_ID)));
+
+    const runnerResources = Object.values(template.findResources('AWS::Lambda::Function', {
+      Properties: { Environment: { Variables: { IMPORT_MESSAGES_PER_SECOND: '5' } } },
+    }));
+    expect(runnerResources).toHaveLength(1);
+    expect(runnerResources[0].DependsOn ?? []).not.toContain(selfInvokePolicyId);
   });
 
   it('adds KMS statements for the auth key store only when it is encrypted with a customer key', () => {

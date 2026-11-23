@@ -13,7 +13,6 @@ import { App, BootstraplessSynthesizer } from 'aws-cdk-lib';
 import { AuditEventsQueue }              from '../audit-events-queue';
 import { EmailProcessingQueue }          from '../email-processing-queue';
 import { EmailSendingQueue }             from '../email-sending-queue';
-import { ImportJobsQueue }               from '../import-jobs-queue';
 import { SesEventDeadLetterQueue }       from '../ses-event-dead-letter-queue';
 import { TantivyIndexingScheduleDlq }    from '../tantivy-indexing-schedule-dlq';
 
@@ -29,7 +28,6 @@ interface BuiltQueues {
 const QUEUE_CLASSES: ReadonlyArray<readonly [string, QueueBuilder]> = [
   ['AuditEventsQueue', (stack, encryption) => new AuditEventsQueue(stack, 'queue', { encryption })],
   ['EmailSendingQueue', (stack, encryption) => new EmailSendingQueue(stack, 'queue', { encryption })],
-  ['ImportJobsQueue', (stack, encryption) => new ImportJobsQueue(stack, 'queue', { encryption })],
   ['TantivyIndexingScheduleDlq', (stack, encryption) => new TantivyIndexingScheduleDlq(stack, 'queue', { encryption })],
   ['EmailProcessingQueue', (stack, encryption) => new EmailProcessingQueue(stack, 'queue', { encryption })],
   ['SesEventDeadLetterQueue', (stack, encryption) => new SesEventDeadLetterQueue(stack, 'queue', { encryption })],

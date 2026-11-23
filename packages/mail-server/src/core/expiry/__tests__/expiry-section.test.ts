@@ -2,9 +2,8 @@
 
 /**
  * ExpirySection tests: the composition of the expiry plane. The section builds the expiry sweeper under its own id,
- * gives it the tables, queue and sender it is passed, grants its role the config table indexes, hands it the
- * state-change fan-out, and holds the timing relation between its stale-job window and the import queue's redrive
- * window. The sweeper's own environment and grants are tested in its wrapper's file.
+ * gives it the tables, queue and sender it is passed, grants its role the config table indexes, and hands it the
+ * state-change fan-out. The sweeper's own environment and grants are tested in its wrapper's file.
  */
 
 import { ArtifactZone, PinnedArtifactResolver }       from '@serverlessinbox/artifact-registry-cdk';
@@ -15,20 +14,12 @@ import { App, BootstraplessSynthesizer }              from 'aws-cdk-lib';
 
 import { resourcesOfType }                            from '../../../__tests__/iam-test-helpers';
 import { fakeDataBlobStore, fakePatTable, fakeQueue } from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
-import { ImportJobsQueue }                            from '../../../resources/queues/import-jobs-queue';
 import { DataTable }                                  from '../../../resources/tables/data-tables';
 import { ExpirySection }                              from '../expiry-section';
-
-const MAX_RECEIVE_COUNT = 3;
 
 interface FunctionProperties {
   readonly Environment: { readonly Variables: Record<string, string> };
   readonly Timeout:     number;
-}
-
-interface QueueProperties {
-  readonly VisibilityTimeout?: number;
-  readonly RedrivePolicy?:     unknown;
 }
 
 function createStack(): cdk.Stack {
@@ -83,14 +74,6 @@ function functionWith(template: Template, marker: string): FunctionProperties {
   return functions[0];
 }
 
-/** The queue that carries a redrive policy: the import-jobs queue, as opposed to its dead-letter queue. */
-function mainQueueProperties(template: Template): QueueProperties {
-  const queues = resourcesOfType<QueueProperties>(template, 'AWS::SQS::Queue')
-    .filter((properties) => properties.RedrivePolicy !== undefined);
-  expect(queues).toHaveLength(1);
-  return queues[0];
-}
-
 describe('ExpirySection', () => {
   it('keeps the expiry sweeper under the section by its id', () => {
     const { section } = arrangeSection();
@@ -117,18 +100,6 @@ describe('ExpirySection', () => {
     const sweepInterval = Number(sweeper.Environment.Variables.SWEEP_INTERVAL.replace('s', ''));
 
     expect(sweeper.Timeout).toBeLessThan(sweepInterval);
-  });
-
-  it('keeps the sweeper job max age beyond the import queue redrive window', () => {
-    const { stack } = arrangeSection();
-    new ImportJobsQueue(stack, 'import-jobs-queue', { encryption: { kind: 'aws-managed' } });
-    const template = Template.fromStack(stack);
-
-    const visibilityTimeout = mainQueueProperties(template).VisibilityTimeout;
-    const staleAfter        = Number(functionWith(template, 'JOB_STALE_AFTER').Environment.Variables.JOB_STALE_AFTER.replace('s', ''));
-
-    expect(visibilityTimeout).toBe(360);
-    expect(staleAfter).toBeGreaterThan((visibilityTimeout ?? 0) * MAX_RECEIVE_COUNT);
   });
 
   it('gives the sweeper role Query on the config table and its indexes', () => {

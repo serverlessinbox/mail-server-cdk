@@ -13,7 +13,6 @@ import type * as cdk            from 'aws-cdk-lib';
 
 import { resourcesOfType }      from '../../../__tests__/iam-test-helpers';
 import { fakeMailImportRunner } from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
-import { ImportJobsQueue }      from '../../../resources/queues/import-jobs-queue';
 import { Permission }           from '../../auth/jmap-scopes';
 import { ApiGateway }           from '../api-gateway';
 import { UserApi }              from '../user-api';
@@ -33,13 +32,12 @@ describe('UserApi', () => {
     const {
       configTable, itemTable, patTable, blobStore, changelogTable, auditEventsQueue, authKeyStoreTable, artifactResolver,
     } = newAdminApiProps(stack);
-    const importJobsQueue  = new ImportJobsQueue(stack, 'import-jobs-queue', { encryption: { kind: 'aws-managed' } });
     const mailImportRunner = fakeMailImportRunner('mail-import-runner');
 
     const scopeMap = { 'mail-reader': [Permission.MAIL_READ_ITEMS] };
 
     return {
-      configTable, itemTable, patTable, blobStore, changelogTable, auditEventsQueue, authKeyStoreTable, importJobsQueue,
+      configTable, itemTable, patTable, blobStore, changelogTable, auditEventsQueue, authKeyStoreTable,
       mailImportRunner, artifactResolver, scopeMap,
       systemSenderAddress: 'noreply@example.com',
     };

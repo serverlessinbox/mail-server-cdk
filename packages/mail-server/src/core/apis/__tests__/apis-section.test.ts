@@ -23,7 +23,6 @@ import { DataBlobStore }                                              from '../.
 import { fakeMailImportRunner, fakeTantivyIndexer }                   from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
 import { AuditEventsQueue }                                           from '../../../resources/queues/audit-events-queue';
 import { EmailSendingQueue }                                          from '../../../resources/queues/email-sending-queue';
-import { ImportJobsQueue }                                            from '../../../resources/queues/import-jobs-queue';
 import { AuthKeyStoreTable }                                          from '../../../resources/tables/auth-key-store-table';
 import { DataConfigTable }                                            from '../../../resources/tables/data-config-table';
 import { DataTable }                                                  from '../../../resources/tables/data-tables';
@@ -130,7 +129,7 @@ describe('ApisSection', () => {
       mailServerDomains: new MailServerDomains({ domainName: 'example.com' }),
       edge:              {},
       ui:                { adminUiOrigins: [], webmailUiOrigins: [] },
-      jobs:              { importJobsQueue: new ImportJobsQueue(stack, 'import-jobs-queue', { encryption: { kind: 'aws-managed' } }), mailImportRunner: fakeMailImportRunner('mail-import-runner') },
+      jobs:              { mailImportRunner: fakeMailImportRunner('mail-import-runner') },
       search:            { indexer: fakeTantivyIndexer('tantivy-indexer') },
       ...overrides,
     };

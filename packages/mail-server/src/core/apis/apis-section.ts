@@ -12,7 +12,6 @@ import { StateChangeFanoutLambda }                                              
 import type { ITantivyIndexer }                                                 from '../../resources/lambdas/tantivy-indexer-lambda';
 import type { IAuditEventsQueue }                                               from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                                              from '../../resources/queues/email-sending-queue';
-import type { IImportJobsQueue }                                                from '../../resources/queues/import-jobs-queue';
 import type { IAuthKeyStoreTable }                                              from '../../resources/tables/auth-key-store-table';
 import type { IConfigTable }                                                    from '../../resources/tables/data-config-table';
 import type { IPatTable }                                                       from '../../resources/tables/data-pat-table';
@@ -78,7 +77,6 @@ export interface IApisUiInputs {
 
 /** What {@link ApisSection.addEndpoints} uses of the jobs section. */
 export interface IApisJobsInputs {
-  readonly importJobsQueue:  IImportJobsQueue;
   readonly mailImportRunner: IMailImportRunner;
 }
 
@@ -415,7 +413,6 @@ export class ApisSection extends Construct {
       auditEventsQueue: data.auditEventsQueue,
       systemSenderAddress,
       authKeyStoreTable,
-      importJobsQueue:  jobs.importJobsQueue,
       mailImportRunner: jobs.mailImportRunner,
       artifactResolver,
       scopeMap,

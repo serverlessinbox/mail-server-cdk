@@ -11,7 +11,6 @@ import { AuthorizerLambda }                            from '../../resources/lam
 import type { IMailImportRunner }                      from '../../resources/lambdas/mail-import-runner-lambda';
 import { UserApiLambda }                               from '../../resources/lambdas/user-api-lambda';
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
-import type { IImportJobsQueue }                       from '../../resources/queues/import-jobs-queue';
 import type { IAuthKeyStoreTable }                     from '../../resources/tables/auth-key-store-table';
 import type { IPatTable }                              from '../../resources/tables/data-pat-table';
 import type { IDataTable }                             from '../../resources/tables/data-tables';
@@ -25,7 +24,6 @@ export interface UserApiProps {
   readonly itemTable:           IDataTable;
   readonly auditEventsQueue:    IAuditEventsQueue;
   readonly authKeyStoreTable:   IAuthKeyStoreTable;
-  readonly importJobsQueue:     IImportJobsQueue;
   readonly mailImportRunner:    IMailImportRunner;
   readonly artifactResolver:    IArtifactResolver;
   readonly patTable:            IPatTable;
@@ -53,7 +51,6 @@ export class UserApi extends Construct implements IApiArea {
       itemTable:           props.itemTable,
       auditEventsQueue:    props.auditEventsQueue,
       authKeyStoreTable:   props.authKeyStoreTable,
-      importJobsQueue:     props.importJobsQueue,
       mailImportRunner:    props.mailImportRunner,
       artifactResolver:    props.artifactResolver,
       patTable:            props.patTable,

@@ -7,7 +7,6 @@ import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/sta
 import type { ScopeMap }                               from '../../core/auth/jmap-scopes';
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }                      from '../queues/audit-events-queue';
-import type { IImportJobsQueue }                       from '../queues/import-jobs-queue';
 import type { IAuthKeyStoreTable }                     from '../tables/auth-key-store-table';
 import type { IPatTable }                              from '../tables/data-pat-table';
 import type { IDataTable }                             from '../tables/data-tables';
@@ -23,7 +22,6 @@ export interface UserApiLambdaProps {
   readonly itemTable:         IDataTable;
   readonly auditEventsQueue:  IAuditEventsQueue;
   readonly authKeyStoreTable: IAuthKeyStoreTable;
-  readonly importJobsQueue:   IImportJobsQueue;
   readonly mailImportRunner:  IMailImportRunner;
   readonly artifactResolver:  IArtifactResolver;
   readonly patTable:          IPatTable;
@@ -38,7 +36,7 @@ export interface UserApiLambdaProps {
 /**
  * The user-api Lambda that serves the user preferences API and the remote-connection and import-job RPCs. It grants
  * itself read and write on the item table, read on the config table, send on the audit-events queue, read of the
- * connection public key, send on the import-jobs queue, invoke of the mail-import runner and the condition check the
+ * connection public key, invoke of the mail-import runner and the condition check the
  * start transaction uses.
  */
 export class UserApiLambda extends GoLambda implements IStateChangeSource {
@@ -53,7 +51,6 @@ export class UserApiLambda extends GoLambda implements IStateChangeSource {
         ITEM_TABLE_NAME:                  props.itemTable.tableName,
         AUDIT_EVENTS_QUEUE_URL:           props.auditEventsQueue.queueUrl,
         AUTH_KEY_STORE_TABLE_NAME:        props.authKeyStoreTable.tableName,
-        IMPORT_JOBS_QUEUE_URL:            props.importJobsQueue.queueUrl,
         MAIL_IMPORT_RUNNER_FUNCTION_NAME: props.mailImportRunner.functionName,
         OAUTH_HANDLER_CONFIG:             JSON.stringify({ scopeMap: props.scopeMap }),
         PAT_TABLE_NAME:                   props.patTable.tableName,
@@ -67,7 +64,6 @@ export class UserApiLambda extends GoLambda implements IStateChangeSource {
     props.itemTable.grantReadWrite(this);
     props.auditEventsQueue.grantSend(this);
     props.authKeyStoreTable.grantReadConnectionPublicKey(this);
-    props.importJobsQueue.grantSend(this);
     props.mailImportRunner.grantInvoke(this);
     props.itemTable.grantConditionCheck(this);
     props.patTable.grantPatManage(this);

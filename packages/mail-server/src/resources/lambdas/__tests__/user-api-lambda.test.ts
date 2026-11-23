@@ -17,7 +17,6 @@ import type { IStateChangeFanout }                                              
 import { Permission }                                                           from '../../../core/auth/jmap-scopes';
 import type { ScopeMap }                                                        from '../../../core/auth/jmap-scopes';
 import { AuditEventsQueue }                                                     from '../../queues/audit-events-queue';
-import { ImportJobsQueue }                                                      from '../../queues/import-jobs-queue';
 import { AuthKeyStoreTable }                                                    from '../../tables/auth-key-store-table';
 import { DataTable }                                                            from '../../tables/data-tables';
 import { UserApiLambda }                                                        from '../user-api-lambda';
@@ -53,7 +52,6 @@ describe('UserApiLambda', () => {
     const itemTable         = dataTable('item-table');
     const auditEventsQueue  = new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } });
     const authKeyStoreTable = new AuthKeyStoreTable(stack, 'auth-key-store-table');
-    const importJobsQueue   = new ImportJobsQueue(stack, 'import-jobs-queue', { encryption: { kind: 'aws-managed' } });
     mailImportRunner        = fakeMailImportRunner('mail-import-runner');
     const artifactResolver  = new PinnedArtifactResolver({
       packages: {
@@ -73,7 +71,6 @@ describe('UserApiLambda', () => {
       itemTable,
       auditEventsQueue,
       authKeyStoreTable,
-      importJobsQueue,
       mailImportRunner,
       artifactResolver,
       patTable,
@@ -110,7 +107,6 @@ describe('UserApiLambda', () => {
           ITEM_TABLE_NAME:                  Match.anyValue(),
           AUDIT_EVENTS_QUEUE_URL:           Match.anyValue(),
           AUTH_KEY_STORE_TABLE_NAME:        Match.anyValue(),
-          IMPORT_JOBS_QUEUE_URL:            Match.anyValue(),
           MAIL_IMPORT_RUNNER_FUNCTION_NAME: 'mail-import-runner',
           OAUTH_HANDLER_CONFIG:             Match.anyValue(),
           PAT_TABLE_NAME:                   'pat-table',

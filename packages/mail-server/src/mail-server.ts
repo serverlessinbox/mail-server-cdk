@@ -91,7 +91,7 @@ export class MailServer extends Construct {
       adminUiUrl: addressing.urls.adminUi,
     });
 
-    const jobs = new JobsSection(this, 'jobs', { queueEncryption, artifactResolver, data, auth });
+    const jobs = new JobsSection(this, 'jobs', { artifactResolver, data, auth });
 
     // Search needs only the data stores; the JMAP API invokes its indexer, so it is built before the endpoints.
     const search = new SearchSection(this, 'search', { artifactResolver, data, queueEncryption });

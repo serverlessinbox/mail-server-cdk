@@ -1,17 +1,14 @@
 /// <reference types="jest" />
 
 /**
- * JobsSection tests: the composition of the mail-import plane. The section applies the queue encryption it receives
- * to the import-jobs queue and its dead-letter queue, builds the runner beside the queue under its own id, wires the
- * auth key store and queue into the runner, and hands the runner the state-change fan-out. The runner's own settings
- * are tested in its own file; the expiry sweeper is built by the expiry section.
+ * JobsSection tests: the composition of the mail-import plane. The section builds the runner under its own id, wires
+ * the auth key store table and the data tables into it, and hands it the state-change fan-out. The runner's own
+ * settings are tested in its own file; the expiry sweeper is built by the expiry section.
  */
 
 import { ArtifactZone, PinnedArtifactResolver } from '@serverlessinbox/artifact-registry-cdk';
-import type { QueueEncryptionChoice }           from '@serverlessinbox/mail-server-cdk-shared';
 import { Template }                             from 'aws-cdk-lib/assertions';
 import { AttributeType, Table }                 from 'aws-cdk-lib/aws-dynamodb';
-import * as kms                                 from 'aws-cdk-lib/aws-kms';
 import * as cdk                                 from 'aws-cdk-lib';
 import { App, BootstraplessSynthesizer }        from 'aws-cdk-lib';
 
@@ -19,17 +16,10 @@ import { resourcesOfType }                      from '../../../__tests__/iam-tes
 import { fakeDataBlobStore }                    from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
 import { AuthKeyStoreTable }                    from '../../../resources/tables/auth-key-store-table';
 import { DataTable }                            from '../../../resources/tables/data-tables';
-import { defaultCfnResource }                   from '../../../utils/cfn-resource';
 import { JobsSection, type JobsSectionProps }   from '../jobs-section';
 
 interface FunctionProperties {
   readonly Environment: { readonly Variables: Record<string, string> };
-  readonly Timeout:     number;
-}
-
-interface QueueProperties {
-  readonly VisibilityTimeout?: number;
-  readonly RedrivePolicy?:     unknown;
 }
 
 function createStack(): cdk.Stack {
@@ -57,15 +47,8 @@ function dataTable(stack: cdk.Stack, id: string): DataTable {
   }));
 }
 
-const AWS_MANAGED: QueueEncryptionChoice = { kind: 'aws-managed' };
-
-function sectionProps(
-  stack: cdk.Stack,
-  authKeyStoreTable: AuthKeyStoreTable,
-  queueEncryption: QueueEncryptionChoice = AWS_MANAGED,
-): JobsSectionProps {
+function sectionProps(stack: cdk.Stack, authKeyStoreTable: AuthKeyStoreTable): JobsSectionProps {
   return {
-    queueEncryption,
     artifactResolver: resolverFor(stack),
     data:             {
       itemTable:      dataTable(stack, 'item-table'),
@@ -85,63 +68,27 @@ function functionWith(template: Template, marker: string): FunctionProperties {
   return functions[0];
 }
 
-/** The queue that carries a redrive policy: the import-jobs queue, as opposed to its dead-letter queue. */
-function mainQueueProperties(template: Template): QueueProperties {
-  const queues = resourcesOfType<QueueProperties>(template, 'AWS::SQS::Queue')
-    .filter((properties) => properties.RedrivePolicy !== undefined);
-  expect(queues).toHaveLength(1);
-  return queues[0];
-}
-
 describe('JobsSection', () => {
-  it('applies the queue encryption of the plan to the import-jobs queue and its dead-letter queue', () => {
-    const stack = createStack();
-    const key   = new kms.Key(stack, 'TestKey');
-    new JobsSection(stack, 'jobs', sectionProps(stack, new AuthKeyStoreTable(stack, 'auth-key-store'), {
-      kind: 'kms', key,
-    }));
-
-    Template.fromStack(stack).resourcePropertiesCountIs('AWS::SQS::Queue', {
-      KmsMasterKeyId: { 'Fn::GetAtt': [stack.getLogicalId(defaultCfnResource(key)), 'Arn'] },
-    }, 2);
-  });
-
-  it('exposes the queue and the runner through their narrow interfaces', () => {
+  it('exposes the runner through its narrow interface', () => {
     const stack   = createStack();
     const section = new JobsSection(stack, 'jobs', sectionProps(stack, new AuthKeyStoreTable(stack, 'auth-key-store')));
 
-    expect(section.importJobsQueue.queueArn).toBeDefined();
     expect(section.mailImportRunner.functionName).toBeDefined();
   });
 
-  it('keeps the queue, its dead-letter queue and the runner under the section by their ids', () => {
+  it('keeps the runner under the section by its id', () => {
     const stack   = createStack();
     const section = new JobsSection(stack, 'jobs', sectionProps(stack, new AuthKeyStoreTable(stack, 'auth-key-store')));
 
-    expect(section.node.tryFindChild('import-jobs-queue')).toBeDefined();
-    expect(section.node.tryFindChild('import-jobs-queue-dlq')).toBeDefined();
     expect(section.node.tryFindChild('mail-import-runner')).toBeDefined();
   });
 
-  it('gives the runner the auth key store table and the import-jobs queue it was passed', () => {
+  it('gives the runner the auth key store table it was passed', () => {
     const stack = createStack();
     new JobsSection(stack, 'jobs', sectionProps(stack, new AuthKeyStoreTable(stack, 'auth-key-store')));
 
     const runner = functionWith(Template.fromStack(stack), 'IMPORT_MESSAGES_PER_SECOND');
     expect(runner.Environment.Variables.AUTH_KEY_STORE_TABLE_NAME).toBeDefined();
-    expect(runner.Environment.Variables.IMPORT_JOBS_QUEUE_URL).toBeDefined();
-  });
-
-  it('keeps the runner timeout inside the import-jobs queue visibility timeout', () => {
-    const stack = createStack();
-    new JobsSection(stack, 'jobs', sectionProps(stack, new AuthKeyStoreTable(stack, 'auth-key-store')));
-    const template = Template.fromStack(stack);
-
-    const visibilityTimeout = mainQueueProperties(template).VisibilityTimeout;
-    const runnerTimeout     = functionWith(template, 'IMPORT_MESSAGES_PER_SECOND').Timeout;
-
-    expect(visibilityTimeout).toBe(360);
-    expect(runnerTimeout).toBeLessThan(visibilityTimeout ?? 0);
   });
 
   it('enables WebSocket push on the runner: the state-change fan-out is in its environment and the runner is granted the invoke', () => {
