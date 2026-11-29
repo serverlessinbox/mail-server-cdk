@@ -4,6 +4,40 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.4](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.3...v0.6.4) (Sun Nov 29 2026)
+
+### feat
+
+* **jmap-api** batch-write permission on the item table ([8703d8f](https://github.com/serverlessinbox/mail-server-cdk/commit/8703d8f9ccc7011881f9a4dad083893f92784d83))
+
+* **email-sender** sender may delete the submission copy ([c6363dd](https://github.com/serverlessinbox/mail-server-cdk/commit/c6363dd4053a299100c5e88f9e81ec8b49f4ed0b))
+
+* welcome-mail senders may copy the submission message ([cc565b0](https://github.com/serverlessinbox/mail-server-cdk/commit/cc565b08e154408e77a29ca8834d18ea56192d5d))
+
+* **blob-download** contact blob ids need a MAC ([5d81a57](https://github.com/serverlessinbox/mail-server-cdk/commit/5d81a574143770cb7c11d434ea345f0a7ee217a2))
+
+* **search** the indexer may read mail text objects ([a5ee329](https://github.com/serverlessinbox/mail-server-cdk/commit/a5ee32901d5fee81733e598a42986e627f97dc3b))
+
+* **search** search section exposes the indexer, API invokes it ([71d2860](https://github.com/serverlessinbox/mail-server-cdk/commit/71d28609327989409121176516f875c4fae5a6fc))
+
+* **ses** deliver SES events from SNS straight to the processor ([3e5da7f](https://github.com/serverlessinbox/mail-server-cdk/commit/3e5da7f64f394026e0cc6522b8fc264c96f62795))
+
+* **import** runner self-invokes per batch; import queue removed ([886bd0c](https://github.com/serverlessinbox/mail-server-cdk/commit/886bd0c6aa90bdc83ee6f7b7a202b65020e65068))
+
+* **search** indexer has 2048 MB of memory for large-account rebuilds ([8765c2a](https://github.com/serverlessinbox/mail-server-cdk/commit/8765c2a2702db34e4283518db4783932ccc1a538))
+
+### fix
+
+* **search** index readers may list the search-index prefix ([ddca559](https://github.com/serverlessinbox/mail-server-cdk/commit/ddca5594e2a8f6f75c5a96d74040f770649f7e45))
+
+* **import** runner's pending invokes expire before the stale-job window ([543e014](https://github.com/serverlessinbox/mail-server-cdk/commit/543e0147bd2039864392e589b859926418a7ac69))
+
+### test
+
+* **tables** item table gsi2 projects every attribute ([b456491](https://github.com/serverlessinbox/mail-server-cdk/commit/b4564913a033016b55fb77a72a62ab66d130c925))
+
+* **cognito** table fakes carry grantBatchWrite ([99fe3f5](https://github.com/serverlessinbox/mail-server-cdk/commit/99fe3f5ff22b41593d1a2a96794605fdee670f0c))
+
 ## [0.6.2](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.1...v0.6.2) (Tue Nov 17 2026)
 
 ### feat
