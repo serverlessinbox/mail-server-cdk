@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.4](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.3...v0.6.4) (Sun Nov 29 2026)
+
+### test
+
+* **cognito** table fakes carry grantBatchWrite ([99fe3f5](https://github.com/serverlessinbox/mail-server-cdk/commit/99fe3f5ff22b41593d1a2a96794605fdee670f0c))
+
 ## [0.6.2](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.1...v0.6.2) (Tue Nov 17 2026)
 
 ### refactor
