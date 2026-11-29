@@ -208,6 +208,37 @@ describe('MailboxEdgeDeployerWorkerLambda', () => {
       expect(resourceOf(withZone, 'route53:GetChange')).toBe('arn:<token>:route53:::change/*');
     });
 
+    it('writes only CNAME records under underscore names, with create, upsert and delete', () => {
+      const withZone = synthWorker({ hostedZoneId: 'Z0TESTZONE' });
+
+      expect(statementsForAction(withZone, 'route53:ChangeResourceRecordSets')).toEqual([
+        expect.objectContaining({
+          Condition: {
+            'ForAllValues:StringLike':   { 'route53:ChangeResourceRecordSetsNormalizedRecordNames': ['_*'] },
+            'ForAllValues:StringEquals': {
+              'route53:ChangeResourceRecordSetsRecordTypes': ['CNAME'],
+              'route53:ChangeResourceRecordSetsActions':     ['CREATE', 'UPSERT', 'DELETE'],
+            },
+            Null: {
+              'route53:ChangeResourceRecordSetsNormalizedRecordNames': false,
+              'route53:ChangeResourceRecordSetsRecordTypes':           false,
+              'route53:ChangeResourceRecordSetsActions':               false,
+            },
+          },
+        }),
+      ]);
+    });
+
+    it('reads the zone’s record sets without conditions', () => {
+      const withZone = synthWorker({ hostedZoneId: 'Z0TESTZONE' });
+
+      const statements = statementsForAction(withZone, 'route53:ListResourceRecordSets');
+
+      expect(statements).toHaveLength(1);
+      expect(statements[0]).not.toHaveProperty('Condition');
+      expect(resourceOf(withZone, 'route53:ListResourceRecordSets')).toBe('arn:<token>:route53:::hostedzone/Z0TESTZONE');
+    });
+
     it('is not granted without a hosted zone', () => {
       expect(statementsForAction(template, 'route53:ChangeResourceRecordSets')).toEqual([]);
     });

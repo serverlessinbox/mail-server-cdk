@@ -85,7 +85,7 @@ export class EdgeDeployer extends Construct {
 
     // Scopes the functions and replica log groups, which are named from the edge stack name, and the hashed stack's resource group.
     const edgeStackNamePattern = `${Aws.STACK_NAME}-edge-*`;
-    this.jmapBlobDownloadRole  = new EdgeFunctionRole(this, 'jmap-blob-download-role', { authKeyStoreTable: props.authKeyStoreTable, patTable: props.patTable, edgeStackNamePattern });
+    this.jmapBlobDownloadRole  = new EdgeFunctionRole(this, 'jmap-blob-download-role', { authKeyStoreTable: props.authKeyStoreTable, patTable: props.patTable, edgeStackNamePattern, logGroupName: props.logGroupName });
     const edgeStack            = new DeployedStack(Stack.of(this).formatArn({
       service:      'cloudformation',
       region:       EdgeDeployer.EDGE_REGION,

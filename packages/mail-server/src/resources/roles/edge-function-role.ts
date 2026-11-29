@@ -15,6 +15,9 @@ export interface EdgeFunctionRoleProps {
 
   /** Name pattern of the edge stack (`<root stack>-edge-*`); the function name is generated from it. */
   readonly edgeStackNamePattern: string;
+
+  /** Shared log group the function writes its logs to; log writes are granted to it in every region of the account. */
+  readonly logGroupName: string;
 }
 
 /**
@@ -24,7 +27,7 @@ export interface EdgeFunctionRoleProps {
  * the edge function with the new ARN in the same operation.
  *
  * Owns its grants: reads of the JWKS and HMAC items in the auth key store, reads of personal access token lookup rows, and log writes to the function's
- * replica log groups.
+ * replica log groups and to the configured shared log group.
  */
 export class EdgeFunctionRole extends iam.Role {
   constructor(scope: Construct, id: string, props: EdgeFunctionRoleProps) {
@@ -39,6 +42,7 @@ export class EdgeFunctionRole extends iam.Role {
     this.grantAuthKeyStoreReads(props.authKeyStoreTable);
     this.grantPatLookupRows(props.patTable);
     this.grantReplicaLogs(props.edgeStackNamePattern);
+    this.grantConfiguredGroupLogs(props.logGroupName);
   }
 
   private grantAuthKeyStoreReads(authKeyStoreTable: IAuthKeyStoreTable): void {
@@ -65,6 +69,20 @@ export class EdgeFunctionRole extends iam.Role {
     this.addToPrincipalPolicy(new iam.PolicyStatement({
       actions:   ['logs:CreateLogStream', 'logs:PutLogEvents'],
       resources: [`${replicaLogGroupArn}:*`],
+    }));
+  }
+
+  /** Log writes to the shared log group named by `logGroupName`, in every region of the account. */
+  private grantConfiguredGroupLogs(logGroupName: string): void {
+    const configuredLogGroupArn = `arn:${Aws.PARTITION}:logs:*:${Aws.ACCOUNT_ID}:log-group:${logGroupName}`;
+
+    this.addToPrincipalPolicy(new iam.PolicyStatement({
+      actions:   ['logs:CreateLogGroup'],
+      resources: [configuredLogGroupArn],
+    }));
+    this.addToPrincipalPolicy(new iam.PolicyStatement({
+      actions:   ['logs:CreateLogStream', 'logs:PutLogEvents'],
+      resources: [`${configuredLogGroupArn}:*`],
     }));
   }
 }

@@ -7,16 +7,16 @@
  * `AuthKeyStoreTable.grantReadHmac`; here only the hand-off of the role to those grants is asserted.
  */
 
-import { statementsForAction }     from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
-import { Match, Template }         from 'aws-cdk-lib/assertions';
-import { Table }                   from 'aws-cdk-lib/aws-dynamodb';
-import { Stack }                   from 'aws-cdk-lib';
+import { statementsForAction, statementsForResource } from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
+import { Match, Template }                            from 'aws-cdk-lib/assertions';
+import { Table }                                      from 'aws-cdk-lib/aws-dynamodb';
+import { Stack }                                      from 'aws-cdk-lib';
 
-import { fakePatTable }            from '../../lambdas/__tests__/lambda-wrapper-fakes';
-import type { IAuthKeyStoreTable } from '../../tables/auth-key-store-table';
-import type { IPatTable }          from '../../tables/data-pat-table';
-import { DataPatTable }            from '../../tables/data-pat-table';
-import { EdgeFunctionRole }        from '../edge-function-role';
+import { fakePatTable }                               from '../../lambdas/__tests__/lambda-wrapper-fakes';
+import type { IAuthKeyStoreTable }                    from '../../tables/auth-key-store-table';
+import type { IPatTable }                             from '../../tables/data-pat-table';
+import { DataPatTable }                               from '../../tables/data-pat-table';
+import { EdgeFunctionRole }                           from '../edge-function-role';
 
 const EDGE_STACK_NAME_PATTERN = 'my-stack-edge-*';
 const PAT_TABLE_ARN           = 'arn:aws:dynamodb:us-east-1:123456789012:table/pat';
@@ -25,6 +25,13 @@ const REPLICA_LOG_GROUP_ARN   = {
 };
 const REPLICA_LOG_STREAM_ARN = {
   'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, `:log-group:/aws/lambda/us-east-1.${EDGE_STACK_NAME_PATTERN}:*`]],
+};
+const CONFIGURED_LOG_GROUP_NAME = 'shared-log-group';
+const CONFIGURED_LOG_GROUP_ARN  = {
+  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, `:log-group:${CONFIGURED_LOG_GROUP_NAME}`]],
+};
+const CONFIGURED_LOG_STREAM_ARN = {
+  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, `:log-group:${CONFIGURED_LOG_GROUP_NAME}:*`]],
 };
 
 function fakeAuthKeyStoreTable(): jest.Mocked<IAuthKeyStoreTable> {
@@ -46,7 +53,7 @@ function createRole(
   patTable: IPatTable = fakePatTable('pat-table'),
 ): { readonly role: EdgeFunctionRole; readonly stack: Stack } {
   const stack = new Stack();
-  const role  = new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: table, patTable, edgeStackNamePattern: EDGE_STACK_NAME_PATTERN });
+  const role  = new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: table, patTable, edgeStackNamePattern: EDGE_STACK_NAME_PATTERN, logGroupName: CONFIGURED_LOG_GROUP_NAME });
   return { role, stack };
 }
 
@@ -54,7 +61,7 @@ function createRole(
 function synthRoleWithPatTable(): Template {
   const stack    = new Stack();
   const patTable = new DataPatTable(Table.fromTableArn(stack, 'pat-table', PAT_TABLE_ARN));
-  new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: fakeAuthKeyStoreTable(), patTable, edgeStackNamePattern: EDGE_STACK_NAME_PATTERN });
+  new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: fakeAuthKeyStoreTable(), patTable, edgeStackNamePattern: EDGE_STACK_NAME_PATTERN, logGroupName: CONFIGURED_LOG_GROUP_NAME });
   return Template.fromStack(stack);
 }
 
@@ -112,14 +119,26 @@ describe('EdgeFunctionRole', () => {
   });
 
   it('creates log groups only for the replica log groups of its edge stack, in every region of the account', () => {
-    expect(statementsForAction(synthRole(), 'logs:CreateLogGroup')).toEqual([
+    expect(statementsForResource(synthRole(), REPLICA_LOG_GROUP_ARN)).toEqual([
       { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: REPLICA_LOG_GROUP_ARN },
     ]);
   });
 
   it('writes log streams and events only inside the replica log groups of its edge stack', () => {
-    expect(statementsForAction(synthRole(), 'logs:PutLogEvents')).toEqual([
+    expect(statementsForResource(synthRole(), REPLICA_LOG_STREAM_ARN)).toEqual([
       { Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Effect: 'Allow', Resource: REPLICA_LOG_STREAM_ARN },
+    ]);
+  });
+
+  it('creates the configured shared log group in every region of the account', () => {
+    expect(statementsForResource(synthRole(), CONFIGURED_LOG_GROUP_ARN)).toEqual([
+      { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: CONFIGURED_LOG_GROUP_ARN },
+    ]);
+  });
+
+  it('writes log streams and events only inside the configured shared log group', () => {
+    expect(statementsForResource(synthRole(), CONFIGURED_LOG_STREAM_ARN)).toEqual([
+      { Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Effect: 'Allow', Resource: CONFIGURED_LOG_STREAM_ARN },
     ]);
   });
 });
