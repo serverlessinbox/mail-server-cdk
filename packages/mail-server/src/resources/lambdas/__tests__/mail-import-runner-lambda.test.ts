@@ -2,7 +2,7 @@
 
 /**
  * MailImportRunnerLambda tests: the environment the runner is given, the grants it gives itself, its timeout, its
- * concurrency and retry settings, and the policy that lets it invoke itself for the next batch. The grants are read
+ * absence of reserved concurrency and its retry settings, and the policy that lets it invoke itself for the next batch. The grants are read
  * from the synthesized template with the real resources, so the blob statements are the real `grantEmailBlobWrite`
  * ones, not a fake. Each assertion here is the only guard for its rule.
  */
@@ -124,10 +124,10 @@ describe('MailImportRunnerLambda', () => {
     expect(runner.MemorySize).toBe(1024);
   });
 
-  it('shares three reserved executions with the connection check and no more', () => {
+  it('reserves no concurrency, so the account keeps its unreserved executions', () => {
     const { template } = arrangeRunner(false);
 
-    expect(runnerProperties(template).ReservedConcurrentExecutions).toBe(3);
+    expect(runnerProperties(template).ReservedConcurrentExecutions).toBeUndefined();
   });
 
   it('retries an asynchronous invoke twice and drops an event older than one hour, with no failure destination', () => {
