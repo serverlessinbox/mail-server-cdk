@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.5](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.4...v0.6.5) (Sun Nov 29 2026)
+
+### fix
+
+* **import** the mail-import runner reserves no concurrency ([45d5d1a](https://github.com/serverlessinbox/mail-server-cdk/commit/45d5d1a6e34cf0e61396f1434a769e9458c933bc))
+
 ## [0.6.4](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.3...v0.6.4) (Sun Nov 29 2026)
 
 ### feat
