@@ -189,7 +189,7 @@ describe('MailboxUserPool addons', () => {
     queueArn:  'arn:aws:sqs:us-west-2:123456789012:audit-events',
     grantSend: () => {},
   };
-  const table = { tableName: 'table', tableArn: 'arn:aws:dynamodb:us-west-2:123456789012:table/table', grantRead: () => {}, grantReadWrite: () => {}, grantConditionCheck: () => {} };
+  const table = { tableName: 'table', tableArn: 'arn:aws:dynamodb:us-west-2:123456789012:table/table', grantRead: () => {}, grantReadWrite: () => {}, grantConditionCheck: () => {}, grantBatchWrite: () => {} };
 
   it('creates the users admin API addon with the identity provider config and the groups of the pool', () => {
     const { pool, stack } = createUserPool({ authorization: { adminGroups: ['ops'], userGroups: ['staff'] } });
@@ -266,7 +266,7 @@ describe('MailboxUserPool sign-in sync', () => {
     queueArn:  'arn:aws:sqs:us-west-2:123456789012:audit-events',
     grantSend: () => {},
   };
-  const table = { tableName: 'table', tableArn: 'arn:aws:dynamodb:us-west-2:123456789012:table/table', grantRead: () => {}, grantReadWrite: () => {}, grantConditionCheck: () => {} };
+  const table = { tableName: 'table', tableArn: 'arn:aws:dynamodb:us-west-2:123456789012:table/table', grantRead: () => {}, grantReadWrite: () => {}, grantConditionCheck: () => {}, grantBatchWrite: () => {} };
 
   /** An extension that declares the sign-in sync rule and contributes no client sign-in name. */
   function signInSyncExtension(rule: SignInSyncRule): IMailServerUserPoolExtension {

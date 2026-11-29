@@ -45,6 +45,7 @@ const dataTableStub = {
   grantRead:           () => undefined,
   grantReadWrite:      () => undefined,
   grantConditionCheck: () => undefined,
+  grantBatchWrite:     () => undefined,
 };
 
 function adminApiAddonContextOf(artifactResolver: IArtifactResolver): AdminApiAddonContext {
