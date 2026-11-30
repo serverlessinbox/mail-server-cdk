@@ -12,6 +12,7 @@ import type { Stack }                 from 'aws-cdk-lib';
 import { newDeployerTestStack }       from '../../../__tests__/deployer-test-helpers';
 import { DataBlobStore }              from '../../../resources/buckets/data-blob-store';
 import { TantivyIndexerLambda }       from '../../../resources/lambdas/tantivy-indexer-lambda';
+import { DataChangelogTable }         from '../../../resources/tables/data-changelog-table';
 import { DataTable }                  from '../../../resources/tables/data-tables';
 import { TantivySearch }              from '../tantivy-search';
 
@@ -25,6 +26,10 @@ function newTable(stack: Stack, id: string): DataTable {
   return new DataTable(new Table(stack, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
 }
 
+function newChangelogTable(stack: Stack, id: string): DataChangelogTable {
+  return new DataChangelogTable(new Table(stack, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
+}
+
 const AWS_MANAGED: QueueEncryptionChoice = { kind: 'aws-managed' };
 
 function synthSearch(queueEncryption: QueueEncryptionChoice): SynthesizedSearch {
@@ -34,7 +39,7 @@ function synthSearch(queueEncryption: QueueEncryptionChoice): SynthesizedSearch 
     indexBucket,
     itemTable:      newTable(stack, 'item-source'),
     configTable:    newTable(stack, 'config-source'),
-    changelogTable: newTable(stack, 'changelog-source'),
+    changelogTable: newChangelogTable(stack, 'changelog-source'),
     artifactResolver,
     queueEncryption,
   });

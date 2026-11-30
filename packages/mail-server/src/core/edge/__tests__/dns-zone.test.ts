@@ -2,7 +2,7 @@
 
 /**
  * DnsZone is the only holder of the hosted zone for the constructs that manage records in it: the
- * grant must name exactly this zone and only the record actions, since a wider one lets the grantee
+ * grant must name exactly this zone and only the DKIM CNAME upserts, since a wider one lets the grantee
  * change records of every zone in the account.
  */
 
@@ -33,16 +33,30 @@ describe('DnsZone', () => {
     expect(newDnsZone(stack).hostedZoneId).toBe(HOSTED_ZONE_ID);
   });
 
-  it('lets the grantee change and read the records of this zone only', () => {
+  it('lets the grantee upsert CNAME DKIM records in this zone only', () => {
     const grantee = new Role(stack, 'grantee', { assumedBy: new ServicePrincipal('lambda.amazonaws.com') });
 
-    newDnsZone(stack).grantRecordManagement(grantee);
+    newDnsZone(stack).grantDkimRecordUpserts(grantee);
 
     Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: [
           {
-            Action:   ['route53:ChangeResourceRecordSets', 'route53:GetHostedZone'],
+            Action:    'route53:ChangeResourceRecordSets',
+            Condition: {
+              'ForAllValues:StringLike': {
+                'route53:ChangeResourceRecordSetsNormalizedRecordNames': ['*._domainkey.*'],
+              },
+              'ForAllValues:StringEquals': {
+                'route53:ChangeResourceRecordSetsRecordTypes': ['CNAME'],
+                'route53:ChangeResourceRecordSetsActions':     ['UPSERT'],
+              },
+              Null: {
+                'route53:ChangeResourceRecordSetsNormalizedRecordNames': false,
+                'route53:ChangeResourceRecordSetsRecordTypes':           false,
+                'route53:ChangeResourceRecordSetsActions':               false,
+              },
+            },
             Effect:   'Allow',
             Resource: { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, `:route53:::hostedzone/${HOSTED_ZONE_ID}`]] },
           },

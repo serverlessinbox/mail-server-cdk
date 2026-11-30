@@ -5,6 +5,7 @@ import { Construct }                        from 'constructs';
 
 import type { IDataBlobStore }              from '../../resources/buckets/data-blob-store';
 import type { ITantivyIndexer }             from '../../resources/lambdas/tantivy-indexer-lambda';
+import type { IChangelogTable }             from '../../resources/tables/data-changelog-table';
 import type { IDataTable }                  from '../../resources/tables/data-tables';
 
 import { TantivySearch }                    from './tantivy-search';
@@ -13,7 +14,7 @@ import { TantivySearch }                    from './tantivy-search';
 export interface ISearchDataInputs {
   readonly configTable:    IDataTable;
   readonly itemTable:      IDataTable;
-  readonly changelogTable: IDataTable;
+  readonly changelogTable: IChangelogTable;
   /** The store the search index is kept in. */
   readonly blobStore: IDataBlobStore;
 }

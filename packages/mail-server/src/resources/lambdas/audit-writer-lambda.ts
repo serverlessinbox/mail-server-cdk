@@ -5,14 +5,14 @@ import { Construct }                      from 'constructs';
 
 import { AuditEventsQueueEvent }          from '../events/audit-events-queue-event';
 import type { IAuditEventsQueueConsumer } from '../queues/audit-events-queue';
-import type { IDataTable }                from '../tables/data-tables';
+import type { IAuditLogTable }            from '../tables/data-audit-log-table';
 
 /**
  * The audit log table the writer writes to and the audit-events queue it consumes. The caller
  * creates both; this Lambda does not own them.
  */
 export interface AuditWriterLambdaProps {
-  readonly auditLogTable:    IDataTable;
+  readonly auditLogTable:    IAuditLogTable;
   readonly auditEventsQueue: IAuditEventsQueueConsumer;
   readonly artifactResolver: IArtifactResolver;
 }
@@ -34,7 +34,7 @@ export class AuditWriterLambda extends GoLambda {
       },
     });
 
-    props.auditLogTable.grantReadWrite(this);
+    props.auditLogTable.grantAppend(this);
 
     props.auditEventsQueue.grantConsume(this);
 

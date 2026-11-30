@@ -7,19 +7,19 @@
  * event, not here.
  */
 
-import { Template }                                      from 'aws-cdk-lib/assertions';
+import { Template }                                          from 'aws-cdk-lib/assertions';
 
-import { AuditEventsQueueEvent }                         from '../../events/audit-events-queue-event';
-import { AuditWriterLambda }                             from '../audit-writer-lambda';
+import { AuditEventsQueueEvent }                             from '../../events/audit-events-queue-event';
+import { AuditWriterLambda }                                 from '../audit-writer-lambda';
 
-import { expectGrantedOnceTo, fakeDataTable, fakeQueue } from './lambda-wrapper-fakes';
-import { arrangeWrapperStack, onlyLambdaOf }             from './lambda-wrapper-helpers';
+import { expectGrantedOnceTo, fakeAuditLogTable, fakeQueue } from './lambda-wrapper-fakes';
+import { arrangeWrapperStack, onlyLambdaOf }                 from './lambda-wrapper-helpers';
 
 jest.mock('../../events/audit-events-queue-event');
 
 function synthesize() {
   const { stack, artifactResolver } = arrangeWrapperStack();
-  const auditLogTable               = fakeDataTable('audit-log-table');
+  const auditLogTable               = fakeAuditLogTable('audit-log-table');
   const auditEventsQueue            = fakeQueue('audit-events');
   const lambda                      = new AuditWriterLambda(stack, 'audit-writer', { auditLogTable, auditEventsQueue, artifactResolver });
 
@@ -35,10 +35,10 @@ describe('AuditWriterLambda', () => {
     expect(synthesize().environment).toMatchObject({ AUDIT_LOG_TABLE_NAME: 'audit-log-table' });
   });
 
-  it('requests read-write on the audit log table for itself', () => {
+  it('requests append on the audit log table for itself', () => {
     const { lambda, auditLogTable } = synthesize();
 
-    expectGrantedOnceTo(auditLogTable.grantReadWrite, lambda);
+    expectGrantedOnceTo(auditLogTable.grantAppend, lambda);
   });
 
   it('requests consume on the audit-events queue for itself', () => {

@@ -8,6 +8,7 @@ import { Construct }                      from 'constructs';
 import type { IDataBlobStore }            from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }         from '../queues/audit-events-queue';
 import type { IEmailSendingQueue }        from '../queues/email-sending-queue';
+import type { IChangelogTable }           from '../tables/data-changelog-table';
 import type { IDataTable }                from '../tables/data-tables';
 
 /**
@@ -30,7 +31,7 @@ export interface IIdentityProvisioner {
 export interface IdentityProvisionerLambdaProps {
   readonly configTable:      IDataTable;
   readonly itemTable:        IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly auditEventsQueue: IAuditEventsQueue;
   readonly artifactResolver: IArtifactResolver;
   /** Full URL of the Admin UI (e.g. https://admin.example.com). Used in welcome email CTA. Absent when no Admin UI is deployed. */
@@ -76,7 +77,8 @@ export class IdentityProvisionerLambda extends GoLambda implements IIdentityProv
     // Needs to create user/account/alias/idp-mapping in config table and mailboxes in item table
     props.configTable.grantReadWrite(this);
     props.itemTable.grantReadWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.itemTable.grantBatchWrite(this);
+    props.changelogTable.grantRecordChanges(this);
 
     // Audit events emitted during provisioning
     props.auditEventsQueue.grantSend(this);

@@ -28,7 +28,7 @@ export interface BootstrapLambdaProps {
   readonly sesReceivingMode?: SesReceivingMode;
   /** When true, sets SES_SEND_ENABLED to `on`. */
   readonly sesSendEnabled?: boolean;
-  /** When present, the bootstrap role may manage records in this hosted zone. */
+  /** When present, the bootstrap role may upsert its DKIM records in this hosted zone. */
   readonly dnsZone?: IDnsZone;
   /** The vendor accounts that scope the execute-api:Invoke permission and the tag key that identifies this stack's resources (set as STACK_IDENTITY_TAG_KEY, used in the ses:TagResource condition). */
   readonly vendorLink: VendorLink;
@@ -66,7 +66,7 @@ export class BootstrapLambda extends GoLambda {
     this.grantLicenseApiAccess(props.vendorLink.vendorAccountIds);
     this.grantSesReceiptRuleSetActivation();
 
-    props.dnsZone?.grantRecordManagement(this);
+    props.dnsZone?.grantDkimRecordUpserts(this);
 
     this.grantSesEmailIdentityRegistration(props.domain);
     this.grantSesEmailIdentityStackTagging(props.domain, props.vendorLink.stackIdentityTagKey);

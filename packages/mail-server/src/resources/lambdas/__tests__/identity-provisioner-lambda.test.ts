@@ -9,28 +9,30 @@
  * asserted in their own files.
  */
 
-import { actionsOf }                         from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
-import { Template }                          from 'aws-cdk-lib/assertions';
-import { AttributeType, Table }              from 'aws-cdk-lib/aws-dynamodb';
-import { Bucket }                            from 'aws-cdk-lib/aws-s3';
+import { actionsOf }                          from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
+import { Template }                           from 'aws-cdk-lib/assertions';
+import { AttributeType, Table }               from 'aws-cdk-lib/aws-dynamodb';
+import { Bucket }                             from 'aws-cdk-lib/aws-s3';
 
-import { DataBlobStore }                     from '../../buckets/data-blob-store';
-import { AuditEventsQueue }                  from '../../queues/audit-events-queue';
-import { EmailSendingQueue }                 from '../../queues/email-sending-queue';
-import { DataTable }                         from '../../tables/data-tables';
-import { IdentityProvisionerLambda }         from '../identity-provisioner-lambda';
+import { DataBlobStore }                      from '../../buckets/data-blob-store';
+import { AuditEventsQueue }                   from '../../queues/audit-events-queue';
+import { EmailSendingQueue }                  from '../../queues/email-sending-queue';
+import { DataChangelogTable }                 from '../../tables/data-changelog-table';
+import { DataTable }                          from '../../tables/data-tables';
+import { IdentityProvisionerLambda }          from '../identity-provisioner-lambda';
 
-import { arrangeWrapperStack, onlyLambdaOf } from './lambda-wrapper-helpers';
-import type { SynthesizedLambda }            from './lambda-wrapper-helpers';
+import { expectGrantedOnceTo, fakeItemTable } from './lambda-wrapper-fakes';
+import { arrangeWrapperStack, onlyLambdaOf }  from './lambda-wrapper-helpers';
 
-function synthesize(adminUIURL?: string): SynthesizedLambda {
+function synthesize(adminUIURL?: string) {
   const { stack, artifactResolver } = arrangeWrapperStack();
   const dataTable                   = (id: string): DataTable => new DataTable(new Table(stack, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
+  const itemTable                   = fakeItemTable('item-table');
 
-  new IdentityProvisionerLambda(stack, 'identity-provisioner', {
-    configTable:      dataTable('config-table'),
-    itemTable:        dataTable('item-table'),
-    changelogTable:   dataTable('changelog-table'),
+  const lambda = new IdentityProvisionerLambda(stack, 'identity-provisioner', {
+    configTable: dataTable('config-table'),
+    itemTable,
+    changelogTable:   new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
     auditEventsQueue: new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } }),
     artifactResolver,
     blobStore:            new DataBlobStore(new Bucket(stack, 'blob-store')),
@@ -41,7 +43,7 @@ function synthesize(adminUIURL?: string): SynthesizedLambda {
     ...(adminUIURL ? { adminUIURL } : {}),
   });
 
-  return onlyLambdaOf(Template.fromStack(stack));
+  return { lambda, itemTable, ...onlyLambdaOf(Template.fromStack(stack)) };
 }
 
 describe('IdentityProvisionerLambda', () => {
@@ -80,6 +82,12 @@ describe('IdentityProvisionerLambda', () => {
     const actions = synthesize().statements.flatMap(actionsOf);
 
     expect(actions).toEqual(expect.arrayContaining(['dynamodb:PutItem', 'sqs:SendMessage', 's3:PutObject']));
+  });
+
+  it('requests batch write on the item table for itself', () => {
+    const { lambda, itemTable } = synthesize();
+
+    expectGrantedOnceTo(itemTable.grantBatchWrite, lambda);
   });
 
   it('reads, writes and deletes email blobs under the email prefix and lists that prefix', () => {
