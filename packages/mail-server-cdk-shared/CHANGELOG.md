@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.6](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.5...v0.6.6) (Mon Nov 30 2026)
+
+### fix
+
+* **iam** narrow API Lambda table grants and allow admin log queries ([cb420ea](https://github.com/serverlessinbox/mail-server-cdk/commit/cb420eac04b198920b4361119691685e24164fe4))
+
 ## [0.6.5](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.4...v0.6.5) (Sun Nov 29 2026)
 
 
