@@ -1,3 +1,4 @@
+import * as iam                       from 'aws-cdk-lib/aws-iam';
 import * as ssm                       from 'aws-cdk-lib/aws-ssm';
 import { Construct }                  from 'constructs';
 
@@ -23,6 +24,15 @@ export class TemplateVersionParam extends ssm.StringParameter implements ITempla
     super(scope, id, {
       stringValue: props.templateVersion,
       tier:        ssm.ParameterTier.STANDARD,
+    });
+  }
+
+  /** Grants reading this parameter's value only: `ssm:GetParameter` on this parameter. */
+  grantRead(grantee: iam.IGrantable): iam.Grant {
+    return iam.Grant.addToPrincipal({
+      grantee,
+      actions:      ['ssm:GetParameter'],
+      resourceArns: [this.parameterArn],
     });
   }
 }

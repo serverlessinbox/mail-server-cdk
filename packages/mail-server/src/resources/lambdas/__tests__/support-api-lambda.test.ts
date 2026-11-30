@@ -68,7 +68,6 @@ describe('SupportApiLambda', () => {
   it('takes the tag grants on the hop role, the CloudTrail lookup, the table, the queue and the vendor API', () => {
     expect(actions).toEqual(expect.arrayContaining([
       'iam:TagRole',
-      'iam:UntagRole',
       'cloudtrail:LookupEvents',
       'dynamodb:PutItem',
       'sqs:SendMessage',

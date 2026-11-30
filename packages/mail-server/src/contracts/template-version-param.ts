@@ -7,5 +7,6 @@ import type { IGrantable } from 'aws-cdk-lib/aws-iam';
 export interface ITemplateVersionParam {
   readonly parameterName: string;
 
+  /** Grants reading the parameter's value only. */
   grantRead(grantee: IGrantable): void;
 }

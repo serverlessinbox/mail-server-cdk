@@ -5,6 +5,7 @@
  */
 
 import { Template }             from 'aws-cdk-lib/assertions';
+import * as iam                 from 'aws-cdk-lib/aws-iam';
 
 import { newTestStack }         from '../../__tests__/platform-helpers';
 import { TemplateVersionParam } from '../template-version-param';
@@ -19,6 +20,25 @@ describe('TemplateVersionParam', () => {
       Type:  'String',
       Value: 'v0.0.53',
       Tier:  'Standard',
+    });
+  });
+
+  describe('grantRead', () => {
+    it('lets the grantee read only this parameter, with ssm:GetParameter alone', () => {
+      const stack  = newTestStack('TestStack');
+      const param  = new TemplateVersionParam(stack, 'template-version', { templateVersion: 'v0.0.53' });
+      const reader = new iam.Role(stack, 'reader', { assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com') });
+
+      param.grantRead(reader);
+      const parameterArn: unknown = stack.resolve(param.parameterArn);
+
+      Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+        PolicyDocument: {
+          Statement: [
+            { Action: 'ssm:GetParameter', Effect: 'Allow', Resource: parameterArn },
+          ],
+        },
+      });
     });
   });
 });

@@ -84,25 +84,24 @@ describe('Mailbox with a grantable artifact resolver (AutoUpdater)', () => {
     updaterStatements.filter((statement) => {
       const actions   = actionsOf(statement);
       const resources = JSON.stringify(statement.Resource);
-      return actions.includes('s3:PutObject') && actions.includes('s3:DeleteObject') && resources.includes(adminBucketId) && resources.includes(prefix);
+      return actions.length === 1 && actions[0] === 's3:PutObject' && resources.includes(adminBucketId) && resources.includes(prefix);
     });
 
-  const listsOnly = (prefix: string): PolicyStatementJson[] =>
-    updaterStatements.filter((statement) => {
-      const prefixes = JSON.stringify(statement.Condition?.StringLike?.['s3:prefix'] ?? []);
-      return actionsOf(statement).includes('s3:ListBucket') && JSON.stringify(statement.Resource).includes(adminBucketId) && prefixes.includes(prefix);
-    });
+  const listsOnAdminBucket = (): PolicyStatementJson[] =>
+    updaterStatements.filter((statement) =>
+      actionsOf(statement).includes('s3:ListBucket') && JSON.stringify(statement.Resource).includes(adminBucketId));
 
-  it.each(['content/*', 'config/*'])("grants the updater's role write and delete on the admin UI bucket under %s", (prefix) => {
-    expect(writesTo(prefix)).toHaveLength(1);
+  it("grants the updater's role PutObject on the admin UI bucket under content/* only", () => {
+    expect(writesTo('content/*')).toHaveLength(1);
+    expect(writesTo('config/*')).toHaveLength(0);
   });
 
   it('does not scope the object writes by tag', () => {
+    expect(writesTo('content/*')).toHaveLength(1);
     expect(writesTo('content/*')[0].Condition).toBeUndefined();
-    expect(writesTo('config/*')[0].Condition).toBeUndefined();
   });
 
-  it.each(['content/*', 'config/*'])("grants the updater's role listing of the admin UI bucket limited to %s", (prefix) => {
-    expect(listsOnly(prefix)).toHaveLength(1);
+  it('grants the updater\'s role no listing of the admin UI bucket', () => {
+    expect(listsOnAdminBucket()).toHaveLength(0);
   });
 });

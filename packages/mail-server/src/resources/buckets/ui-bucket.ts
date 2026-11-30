@@ -52,37 +52,19 @@ export class UiBucket extends StackNamedBucket {
   }
 
   /**
-   * Grants `grantee` exactly the S3 actions needed to deploy static content into this bucket:
-   * `s3:PutObject`/`s3:DeleteObject` on the `content/` and `config/` prefixes, and `s3:ListBucket`
-   * scoped to list only those prefixes.
+   * Grants `grantee` the one S3 action that deploys static content into this bucket: `s3:PutObject`
+   * under the `content/` prefix.
    *
-   * The grant is scoped by this bucket's ARN and key patterns, never by tag: `aws:ResourceTag`
+   * The grant is scoped by this bucket's ARN and key pattern, never by tag: `aws:ResourceTag`
    * reads the still-untagged object being written, and `s3:BucketTag` is not honored for
    * `PutObject` even though it is listed as a supported condition key on the S3 `object`
-   * resource type. A tag condition on these actions therefore denies the write.
+   * resource type. A tag condition on this action therefore denies the write.
    */
   grantContentDeploy(grantee: IGrantable): void {
     Grant.addToPrincipal({
       grantee,
-      actions:      ['s3:PutObject', 's3:DeleteObject'],
+      actions:      ['s3:PutObject'],
       resourceArns: [this.arnForObjects('content/*')],
-    });
-    Grant.addToPrincipal({
-      grantee,
-      actions:      ['s3:PutObject', 's3:DeleteObject'],
-      resourceArns: [this.arnForObjects('config/*')],
-    });
-    Grant.addToPrincipal({
-      grantee,
-      actions:      ['s3:ListBucket'],
-      resourceArns: [this.bucketArn],
-      conditions:   { StringLike: { 's3:prefix': 'content/*' } },
-    });
-    Grant.addToPrincipal({
-      grantee,
-      actions:      ['s3:ListBucket'],
-      resourceArns: [this.bucketArn],
-      conditions:   { StringLike: { 's3:prefix': 'config/*' } },
     });
   }
 }

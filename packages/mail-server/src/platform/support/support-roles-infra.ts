@@ -61,7 +61,7 @@ export class SupportRolesInfra extends Construct implements ISupportRoles {
     // the request inside the tier tag keys.
     iam.Grant.addToPrincipal({
       grantee,
-      actions:      ['iam:TagRole', 'iam:UntagRole'],
+      actions:      ['iam:TagRole'],
       resourceArns: [this.hopRoleArn],
       conditions:   {
         'ForAllValues:StringEquals': {
