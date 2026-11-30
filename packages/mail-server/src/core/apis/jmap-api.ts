@@ -28,6 +28,7 @@ import type { ITantivyIndexer }                                                 
 import type { IAuditEventsQueue }                                               from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                                              from '../../resources/queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                                              from '../../resources/tables/auth-key-store-table';
+import type { IChangelogTable }                                                 from '../../resources/tables/data-changelog-table';
 import type { IConfigTable }                                                    from '../../resources/tables/data-config-table';
 import type { IPatTable }                                                       from '../../resources/tables/data-pat-table';
 import type { IDataTable }                                                      from '../../resources/tables/data-tables';
@@ -45,7 +46,7 @@ import type { ApiCustomDomainProps, ILogicalIdPin }                             
 export interface JmapApiProps {
   readonly configTable:          IConfigTable;
   readonly itemTable:            IDataTable;
-  readonly changelogTable:       IDataTable;
+  readonly changelogTable:       IChangelogTable;
   readonly authKeyStoreTable:    IAuthKeyStoreTable;
   readonly blobStore:            IDataBlobStore;
   readonly emailSubmissionQueue: IEmailSendingQueue;

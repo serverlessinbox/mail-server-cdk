@@ -16,6 +16,7 @@ import { DataBlobStore }                             from '../../../resources/bu
 import { AuditEventsQueue }                          from '../../../resources/queues/audit-events-queue';
 import { EmailSendingQueue }                         from '../../../resources/queues/email-sending-queue';
 import { AuthKeyStoreTable }                         from '../../../resources/tables/auth-key-store-table';
+import { DataChangelogTable }                        from '../../../resources/tables/data-changelog-table';
 import { DataPatTable }                              from '../../../resources/tables/data-pat-table';
 import { DataTable }                                 from '../../../resources/tables/data-tables';
 import { MailLogTable }                              from '../../../resources/tables/mail-log-table';
@@ -65,6 +66,11 @@ export function dataTable(scope: Construct, id: string): DataTable {
   return new DataTable(new Table(scope, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
 }
 
+/** A changelog table handle over a table keyed like the real one. */
+export function changelogTable(scope: Construct, id: string): DataChangelogTable {
+  return new DataChangelogTable(new Table(scope, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
+}
+
 /** A personal access token table handle over a table keyed like the real one. */
 export function patTable(scope: Construct, id: string): DataPatTable {
   return new DataPatTable(new Table(scope, id, {
@@ -101,7 +107,7 @@ export function newAdminApiProps(stack: cdk.Stack, overrides: Partial<AdminApiPr
     configTable:          dataTable(inputs, 'config-table'),
     itemTable:            dataTable(inputs, 'item-table'),
     auditLogTable:        dataTable(inputs, 'audit-log-table'),
-    changelogTable:       dataTable(inputs, 'changelog-table'),
+    changelogTable:       changelogTable(inputs, 'changelog-table'),
     mailFeedbackTable:    dataTable(inputs, 'mail-feedback-table'),
     patTable:             patTable(inputs, 'pat-table'),
     mailLogTable:         new MailLogTable(inputs, 'mail-log-table', { encryption: TableEncryption.AWS_MANAGED }),

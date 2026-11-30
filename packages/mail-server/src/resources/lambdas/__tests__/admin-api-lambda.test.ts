@@ -24,6 +24,7 @@ import type { IStateChangeFanout }                                  from '../../
 import { DataBlobStore }                                            from '../../buckets/data-blob-store';
 import { AuditEventsQueue }                                         from '../../queues/audit-events-queue';
 import { EmailSendingQueue }                                        from '../../queues/email-sending-queue';
+import { DataChangelogTable }                                       from '../../tables/data-changelog-table';
 import { DataTable }                                                from '../../tables/data-tables';
 import { MailLogTable }                                             from '../../tables/mail-log-table';
 import { AdminApiLambda }                                           from '../admin-api-lambda';
@@ -39,6 +40,8 @@ describe('AdminApiLambda IAM scoping', () => {
   let stack: cdk.Stack;
   let lambda: AdminApiLambda;
   let patTable: ReturnType<typeof fakePatTable>;
+  let itemTableArnOf: unknown;
+  let changelogTableArnOf: unknown;
 
   beforeEach(() => {
     patTable          = fakePatTable('pat-table');
@@ -54,7 +57,7 @@ describe('AdminApiLambda IAM scoping', () => {
     const auditLogTable = new DataTable(new Table(stack, 'audit-log-table', {
       partitionKey: { name: 'pk', type: AttributeType.STRING },
     }));
-    const changelogTable = new DataTable(new Table(stack, 'changelog-table', {
+    const changelogTable = new DataChangelogTable(new Table(stack, 'changelog-table', {
       partitionKey: { name: 'pk', type: AttributeType.STRING },
     }));
     const mailFeedbackTable = new DataTable(new Table(stack, 'mail-feedback-table', {
@@ -68,6 +71,9 @@ describe('AdminApiLambda IAM scoping', () => {
       'identity-provisioner-ref',
       'arn:aws:lambda:us-west-2:123456789012:function:identity-provisioner',
     );
+
+    itemTableArnOf      = stack.resolve(itemTable.tableArn);
+    changelogTableArnOf = stack.resolve(changelogTable.tableArn);
 
     lambda = new AdminApiLambda(stack, 'admin-api', {
       configTable,
@@ -433,6 +439,69 @@ describe('AdminApiLambda IAM scoping', () => {
           Match.objectLike({
             Action:   'route53:ListResourceRecordSets',
             Resource: { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':route53:::hostedzone/*']] },
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('grants the changelog table exactly the actions that record a change, with no delete', () => {
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectEquals({
+            Action:   ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:Query'],
+            Effect:   'Allow',
+            Resource: changelogTableArnOf,
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('grants batch write on the item table only', () => {
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectEquals({
+            Action:   'dynamodb:BatchWriteItem',
+            Effect:   'Allow',
+            Resource: itemTableArnOf,
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('starts queries on the pipeline log groups of this stack with one statement, on the stack-name prefix', () => {
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectEquals({
+            Action:   'logs:StartQuery',
+            Effect:   'Allow',
+            Resource: [
+              { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:', { Ref: 'AWS::Region' }, ':', { Ref: 'AWS::AccountId' }, ':log-group:/serverlessinbox/', { Ref: 'AWS::StackName' }, '/*']] },
+              { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:', { Ref: 'AWS::Region' }, ':', { Ref: 'AWS::AccountId' }, ':log-group:/serverlessinbox/', { Ref: 'AWS::StackName' }, '/*:*']] },
+            ],
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('attaches no managed policy, so the admin API role keeps only its inline policy', () => {
+    expect(Template.fromStack(stack).findResources('AWS::IAM::ManagedPolicy')).toEqual({});
+  });
+
+  it('grants cloudwatch:GetMetricData and logs:GetQueryResults on a wildcard resource', () => {
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectEquals({
+            Action:   ['cloudwatch:GetMetricData', 'logs:GetQueryResults'],
+            Effect:   'Allow',
+            Resource: '*',
           }),
         ]),
       },

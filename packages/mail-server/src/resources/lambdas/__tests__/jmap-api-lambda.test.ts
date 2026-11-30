@@ -19,8 +19,8 @@ import { DataPatTable }                                                         
 import { DataTable }                                                            from '../../tables/data-tables';
 import { JmapApiLambda }                                                        from '../jmap-api-lambda';
 
-import { expectGrantedOnceTo, fakeAuthKeyStoreTable, fakeDataBlobStore,
-  fakeConfigTable, fakeDataTable, fakeIdentityProvisioner, fakeQueue,
+import { expectGrantedOnceTo, fakeAuthKeyStoreTable, fakeChangelogTable,
+  fakeDataBlobStore, fakeConfigTable, fakeIdentityProvisioner, fakeQueue,
   fakeTantivyIndexer }                                                          from './lambda-wrapper-fakes';
 import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
@@ -31,7 +31,7 @@ function synthesize(oauthProtectedResourceUrl?: string) {
   const { stack, artifactResolver } = arrangeWrapperStack();
   const configTable                 = fakeConfigTable('config-table');
   const itemTable                   = new DataTable(Table.fromTableAttributes(stack, 'item-table', { tableArn: ITEM_TABLE_ARN }));
-  const changelogTable              = fakeDataTable('changelog-table');
+  const changelogTable              = fakeChangelogTable('changelog-table');
   const authKeyStoreTable           = fakeAuthKeyStoreTable('auth-key-store');
   const patTable                    = new DataPatTable(Table.fromTableAttributes(stack, 'pat-table', { tableArn: PAT_TABLE_ARN }));
   const blobStore                   = fakeDataBlobStore('blob-store');
@@ -111,10 +111,10 @@ describe('JmapApiLambda', () => {
       expectGrantedOnceTo(authKeyStoreTable.grantReadHmac, lambda);
     });
 
-    it('read-write on the changelog table', () => {
+    it('record-changes on the changelog table', () => {
       const { lambda, changelogTable } = synthesize();
 
-      expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
+      expectGrantedOnceTo(changelogTable.grantRecordChanges, lambda);
     });
 
     it('read-write on the item table: the six read and write actions over the table and its indexes', () => {

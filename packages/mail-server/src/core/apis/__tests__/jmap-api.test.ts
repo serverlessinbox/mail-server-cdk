@@ -10,28 +10,28 @@
  * tsc and synth, so these assertions are the only guard.
  */
 
-import { ArtifactZone, PinnedArtifactResolver }          from '@serverlessinbox/artifact-registry-cdk';
-import { VENDOR_ACCOUNT_ID }                             from '@serverlessinbox/mail-server-cdk-shared';
-import { Match, Template }                               from 'aws-cdk-lib/assertions';
-import { HttpApi }                                       from 'aws-cdk-lib/aws-apigatewayv2';
-import { AttributeType, Table }                          from 'aws-cdk-lib/aws-dynamodb';
-import { Function as LambdaFunction }                    from 'aws-cdk-lib/aws-lambda';
-import { Bucket }                                        from 'aws-cdk-lib/aws-s3';
-import * as cdk                                          from 'aws-cdk-lib';
+import { ArtifactZone, PinnedArtifactResolver }                          from '@serverlessinbox/artifact-registry-cdk';
+import { VENDOR_ACCOUNT_ID }                                             from '@serverlessinbox/mail-server-cdk-shared';
+import { Match, Template }                                               from 'aws-cdk-lib/assertions';
+import { HttpApi }                                                       from 'aws-cdk-lib/aws-apigatewayv2';
+import { AttributeType, Table }                                          from 'aws-cdk-lib/aws-dynamodb';
+import { Function as LambdaFunction }                                    from 'aws-cdk-lib/aws-lambda';
+import { Bucket }                                                        from 'aws-cdk-lib/aws-s3';
+import * as cdk                                                          from 'aws-cdk-lib';
 
-import type { IStateChangeFanout }                       from '../../../contracts/state-change-fanout';
-import { DataBlobStore }                                 from '../../../resources/buckets/data-blob-store';
-import { AuditEventsQueue }                              from '../../../resources/queues/audit-events-queue';
-import { EmailSendingQueue }                             from '../../../resources/queues/email-sending-queue';
-import { AuthKeyStoreTable }                             from '../../../resources/tables/auth-key-store-table';
-import { DataConfigTable }                               from '../../../resources/tables/data-config-table';
-import { AuthMethod }                                    from '../../auth/auth-method';
-import type { IAuthProvider }                            from '../../auth/auth-provider';
-import type { IJmapApiAddon }                            from '../addons';
-import { JmapApi }                                       from '../jmap-api';
-import type { JmapApiProps }                             from '../jmap-api';
+import type { IStateChangeFanout }                                       from '../../../contracts/state-change-fanout';
+import { DataBlobStore }                                                 from '../../../resources/buckets/data-blob-store';
+import { AuditEventsQueue }                                              from '../../../resources/queues/audit-events-queue';
+import { EmailSendingQueue }                                             from '../../../resources/queues/email-sending-queue';
+import { AuthKeyStoreTable }                                             from '../../../resources/tables/auth-key-store-table';
+import { DataConfigTable }                                               from '../../../resources/tables/data-config-table';
+import { AuthMethod }                                                    from '../../auth/auth-method';
+import type { IAuthProvider }                                            from '../../auth/auth-provider';
+import type { IJmapApiAddon }                                            from '../addons';
+import { JmapApi }                                                       from '../jmap-api';
+import type { JmapApiProps }                                             from '../jmap-api';
 
-import { certificate, dataTable, newApiStack, patTable } from './apis-helpers';
+import { certificate, changelogTable, dataTable, newApiStack, patTable } from './apis-helpers';
 
 describe('JmapApi', () => {
   let stack: cdk.Stack;
@@ -53,7 +53,7 @@ describe('JmapApi', () => {
       configTable:          new DataConfigTable(new Table(stack, 'config-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
       itemTable:            dataTable(stack, 'item-table'),
       patTable:             patTable(stack, 'pat-table'),
-      changelogTable:       dataTable(stack, 'changelog-table'),
+      changelogTable:       changelogTable(stack, 'changelog-table'),
       authKeyStoreTable:    new AuthKeyStoreTable(stack, 'auth-key-store-table'),
       blobStore:            new DataBlobStore(new Bucket(stack, 'blob-store')),
       emailSubmissionQueue: new EmailSendingQueue(stack, 'email-submission-queue', { encryption: { kind: 'aws-managed' } }),

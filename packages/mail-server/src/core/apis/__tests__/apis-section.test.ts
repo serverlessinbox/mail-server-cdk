@@ -24,7 +24,9 @@ import { fakeMailImportRunner, fakeTantivyIndexer }                   from '../.
 import { AuditEventsQueue }                                           from '../../../resources/queues/audit-events-queue';
 import { EmailSendingQueue }                                          from '../../../resources/queues/email-sending-queue';
 import { AuthKeyStoreTable }                                          from '../../../resources/tables/auth-key-store-table';
+import { DataChangelogTable }                                         from '../../../resources/tables/data-changelog-table';
 import { DataConfigTable }                                            from '../../../resources/tables/data-config-table';
+import { DataItemTable }                                              from '../../../resources/tables/data-item-table';
 import { DataTable }                                                  from '../../../resources/tables/data-tables';
 import { MailLogTable }                                               from '../../../resources/tables/mail-log-table';
 import { AuthMethod }                                                 from '../../auth/auth-method';
@@ -85,9 +87,9 @@ describe('ApisSection', () => {
       authProvider,
       data: {
         configTable:       new DataConfigTable(new Table(stack, 'config-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
-        itemTable:         dataTable('item-table'),
+        itemTable:         new DataItemTable(new Table(stack, 'item-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
         patTable:          patTable(stack, 'pat-table'),
-        changelogTable:    dataTable('changelog-table'),
+        changelogTable:    new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
         auditLogTable:     dataTable('audit-log-table'),
         mailFeedbackTable: dataTable('mail-feedback-table'),
         blobStore:         new DataBlobStore(new Bucket(stack, 'blob-store')),

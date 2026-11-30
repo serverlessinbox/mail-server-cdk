@@ -13,7 +13,9 @@ import type { ITantivyIndexer }                                                 
 import type { IAuditEventsQueue }                                               from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                                              from '../../resources/queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                                              from '../../resources/tables/auth-key-store-table';
+import type { IChangelogTable }                                                 from '../../resources/tables/data-changelog-table';
 import type { IConfigTable }                                                    from '../../resources/tables/data-config-table';
+import type { IItemTable }                                                      from '../../resources/tables/data-item-table';
 import type { IPatTable }                                                       from '../../resources/tables/data-pat-table';
 import type { IDataTable }                                                      from '../../resources/tables/data-tables';
 import type { IMailLogTable }                                                   from '../../resources/tables/mail-log-table';
@@ -34,9 +36,9 @@ import { WebSocketPush }                                                        
 /** What {@link ApisSection} uses of the data section. */
 export interface IApisDataInputs {
   readonly configTable:       IConfigTable;
-  readonly itemTable:         IDataTable;
+  readonly itemTable:         IItemTable;
   readonly patTable:          IPatTable;
-  readonly changelogTable:    IDataTable;
+  readonly changelogTable:    IChangelogTable;
   readonly auditLogTable:     IDataTable;
   readonly mailFeedbackTable: IDataTable;
   readonly blobStore:         IDataBlobStore;

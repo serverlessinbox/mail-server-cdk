@@ -12,6 +12,7 @@ import type { IMailImportRunner }                      from '../../resources/lam
 import { UserApiLambda }                               from '../../resources/lambdas/user-api-lambda';
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
 import type { IAuthKeyStoreTable }                     from '../../resources/tables/auth-key-store-table';
+import type { IChangelogTable }                        from '../../resources/tables/data-changelog-table';
 import type { IPatTable }                              from '../../resources/tables/data-pat-table';
 import type { IDataTable }                             from '../../resources/tables/data-tables';
 import type { ScopeMap }                               from '../auth/jmap-scopes';
@@ -28,7 +29,7 @@ export interface UserApiProps {
   readonly artifactResolver:    IArtifactResolver;
   readonly patTable:            IPatTable;
   readonly blobStore:           IDataBlobStore;
-  readonly changelogTable:      IDataTable;
+  readonly changelogTable:      IChangelogTable;
   readonly systemSenderAddress: string;
   readonly scopeMap:            ScopeMap;
 }

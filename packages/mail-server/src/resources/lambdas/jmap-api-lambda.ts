@@ -11,6 +11,7 @@ import type { IDataBlobStore }                         from '../buckets/data-blo
 import type { IAuditEventsQueue }                      from '../queues/audit-events-queue';
 import type { IEmailSendingQueue }                     from '../queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                     from '../tables/auth-key-store-table';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
 import type { IConfigTable }                           from '../tables/data-config-table';
 import type { IPatTable }                              from '../tables/data-pat-table';
 import type { IDataTable }                             from '../tables/data-tables';
@@ -25,7 +26,7 @@ import type { ITantivyIndexer }                        from './tantivy-indexer-l
 export interface JmapApiLambdaProps {
   readonly configTable:          IConfigTable;
   readonly itemTable:            IDataTable;
-  readonly changelogTable:       IDataTable;
+  readonly changelogTable:       IChangelogTable;
   readonly authKeyStoreTable:    IAuthKeyStoreTable;
   readonly patTable:             IPatTable;
   readonly blobStore:            IDataBlobStore;
@@ -87,7 +88,7 @@ export class JmapApiLambda extends GoLambda implements IStateChangeSource, IWebS
 
     props.itemTable.grantReadWrite(this);
     props.itemTable.grantBatchWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
     // JMAP API reads/writes/deletes email, upload, contact, sieve-script, and principal blobs, and reads the
     // built search index to serve query results.
     props.blobStore.grantEmailBlobReadWriteDelete(this);

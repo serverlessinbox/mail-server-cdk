@@ -6,7 +6,7 @@
 
 import { Match, Template }        from 'aws-cdk-lib/assertions';
 import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
-import { App, Stack }             from 'aws-cdk-lib';
+import { App, Aws, Stack }        from 'aws-cdk-lib';
 
 import { getOrCreateSharedGroup } from '../../../tagging/shared-group';
 import { PipelineLogGroup }       from '../pipeline-log-groups';
@@ -100,5 +100,23 @@ describe('PipelineLogGroup', () => {
     expect(groupLevelArn).toContain('{"Ref":"AWS::AccountId"}');
     expect(groupLevelArn).not.toContain('111122223333');
     expect(groupLevelArn).not.toMatch(/:\*"\]\}$/);
+  });
+
+  it('grantQueryOnStack renders logs:StartQuery alone, on the stack-name prefix of pipeline groups and its log streams', () => {
+    const stack     = newStack();
+    const role      = new Role(stack, 'grantee', { assumedBy: new ServicePrincipal('lambda.amazonaws.com') });
+    const prefixArn = `arn:${Aws.PARTITION}:logs:${Aws.REGION}:${Aws.ACCOUNT_ID}:log-group:/serverlessinbox/${Aws.STACK_NAME}/*`;
+
+    PipelineLogGroup.grantQueryOnStack(stack, role);
+
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: [Match.objectEquals({
+          Action:   'logs:StartQuery',
+          Effect:   'Allow',
+          Resource: [stack.resolve(prefixArn), stack.resolve(`${prefixArn}:*`)],
+        })],
+      },
+    });
   });
 });
