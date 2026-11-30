@@ -535,12 +535,13 @@ export class MailServerUserPool extends Construct implements IAuthProviderBase, 
 
   /**
    * Grant a Lambda the permissions to administer users in this pool: list, create, delete, enable and
-   * disable users, set their passwords, and add them to groups.
+   * disable users, set their passwords, add them to groups, and list its groups.
    */
   public grantAdminAccess(grantee: lambda.IFunction): void {
     this.userPool.grant(
       grantee,
       'cognito-idp:ListUsers',
+      'cognito-idp:ListGroups',
       'cognito-idp:AdminCreateUser',
       'cognito-idp:AdminDeleteUser',
       'cognito-idp:AdminSetUserPassword',

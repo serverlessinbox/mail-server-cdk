@@ -13,6 +13,8 @@ import type {
   SetIdpUserPasswordResponse,
   DeleteIdpUserRequest,
   DeleteIdpUserResponse,
+  ListIdpGroupsRequest,
+  ListIdpGroupsResponse,
 } from './idp_users_pb';
 
 import {
@@ -28,6 +30,8 @@ import {
   SetIdpUserPasswordResponseSchema,
   DeleteIdpUserRequestSchema,
   DeleteIdpUserResponseSchema,
+  ListIdpGroupsRequestSchema,
+  ListIdpGroupsResponseSchema,
 } from './idp_users_pb';
 
 import type { HandlerContext } from '@serverlessinbox/mail-server-addon-sdk';
@@ -39,6 +43,7 @@ export interface IdpUsersServiceHandlers {
   setIdpUserEnabled(ctx: HandlerContext, req: SetIdpUserEnabledRequest): Promise<SetIdpUserEnabledResponse>;
   setIdpUserPassword(ctx: HandlerContext, req: SetIdpUserPasswordRequest): Promise<SetIdpUserPasswordResponse>;
   deleteIdpUser(ctx: HandlerContext, req: DeleteIdpUserRequest): Promise<DeleteIdpUserResponse>;
+  listIdpGroups(ctx: HandlerContext, req: ListIdpGroupsRequest): Promise<ListIdpGroupsResponse>;
 }
 
 export const IdpUsersServiceRuntime = {
@@ -80,6 +85,12 @@ export const IdpUsersServiceRuntime = {
       handlerName: 'deleteIdpUser',
       requestSchema: DeleteIdpUserRequestSchema,
       responseSchema: DeleteIdpUserResponseSchema,
+    },
+    ListIdpGroups: {
+      name: 'ListIdpGroups',
+      handlerName: 'listIdpGroups',
+      requestSchema: ListIdpGroupsRequestSchema,
+      responseSchema: ListIdpGroupsResponseSchema,
     },
   },
 } as const;

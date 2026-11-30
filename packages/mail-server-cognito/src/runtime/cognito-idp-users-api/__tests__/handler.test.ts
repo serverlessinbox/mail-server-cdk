@@ -29,6 +29,7 @@ import {
   AdminCreateUserCommand,
   AdminGetUserCommand,
   CognitoIdentityProviderClient,
+  ListGroupsCommand,
   ListUsersCommand,
 }                                                                               from '@aws-sdk/client-cognito-identity-provider';
 import { InvokeCommand, LambdaClient }                                          from '@aws-sdk/client-lambda';
@@ -79,6 +80,14 @@ describe('IdP users API handler', () => {
     expect(cognitoMock.commandCalls(AdminCreateUserCommand)[0].args[0].input.UserPoolId).toBe(USER_POOL_ID);
     expect(lambdaMock.commandCalls(InvokeCommand)[0].args[0].input.FunctionName).toBe(IDENTITY_PROVISIONER);
     expect(sqsMock.commandCalls(SendMessageCommand)[0].args[0].input.QueueUrl).toBe(AUDIT_EVENTS_QUEUE_URL);
+  });
+
+  it('serves ListIdpGroups from the pool of the environment', async () => {
+    cognitoMock.on(ListGroupsCommand).resolves({ Groups: [{ GroupName: 'staff' }] });
+
+    await handler(authorizedEvent('/idp-users/ListIdpGroups', {}));
+
+    expect(cognitoMock.commandCalls(ListGroupsCommand)[0].args[0].input.UserPoolId).toBe(USER_POOL_ID);
   });
 
   it('builds its logger with the configured service name and log level', () => {

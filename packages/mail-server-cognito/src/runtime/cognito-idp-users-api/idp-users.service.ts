@@ -6,6 +6,7 @@ import {
   AdminEnableUserCommand,
   AdminGetUserCommand,
   AdminSetUserPasswordCommand,
+  ListGroupsCommand,
   ListUsersCommand,
   type AdminGetUserCommandOutput,
   type CognitoIdentityProviderClient,
@@ -22,12 +23,14 @@ import type { IdentityProvisionerClient }                                       
 
 import type { CreateIdpUserRequest, CreateIdpUserResponse,
   DeleteIdpUserRequest, DeleteIdpUserResponse, GetIdpUserRequest,
-  GetIdpUserResponse, ListIdpUsersRequest, ListIdpUsersResponse,
+  GetIdpUserResponse, ListIdpGroupsRequest, ListIdpGroupsResponse,
+  ListIdpUsersRequest, ListIdpUsersResponse,
   SetIdpUserEnabledRequest, SetIdpUserEnabledResponse,
   SetIdpUserPasswordRequest, SetIdpUserPasswordResponse }                       from './generated/idp_users_pb';
 import { CreateIdpUserResponseSchema, DeleteIdpUserResponseSchema,
-  GetIdpUserResponseSchema, ListIdpUsersResponseSchema,
-  SetIdpUserEnabledResponseSchema, SetIdpUserPasswordResponseSchema }           from './generated/idp_users_pb';
+  GetIdpUserResponseSchema, ListIdpGroupsResponseSchema,
+  ListIdpUsersResponseSchema, SetIdpUserEnabledResponseSchema,
+  SetIdpUserPasswordResponseSchema }                                            from './generated/idp_users_pb';
 import type { IdpUsersServiceHandlers }                                         from './generated/idp_users_service';
 import type { IdpUserMapper }                                                   from './idp-user-mapper';
 import type { IdpUsersRequestValidator }                                        from './idp-users.validation';
@@ -103,6 +106,24 @@ export class CognitoIdpUsersService implements IdpUsersServiceHandlers {
     return create(ListIdpUsersResponseSchema, {
       users:         (output.Users ?? []).map((user) => this.userMapper.fromListedUser(user)),
       nextPageToken: output.PaginationToken,
+    });
+  }
+
+  /** Lists the user pool's groups. */
+  public async listIdpGroups(_context: HandlerContext, req: ListIdpGroupsRequest): Promise<ListIdpGroupsResponse> {
+    this.validator.validateListIdpGroups(req);
+
+    const output = await this.cognito.send(
+      new ListGroupsCommand({
+        UserPoolId: this.userPoolId,
+        Limit:      req.pageSize,
+        NextToken:  req.pageToken,
+      }),
+    );
+
+    return create(ListIdpGroupsResponseSchema, {
+      groups:        (output.Groups ?? []).flatMap((group) => (group.GroupName === undefined ? [] : [{ name: group.GroupName, description: group.Description }])),
+      nextPageToken: output.NextToken,
     });
   }
 

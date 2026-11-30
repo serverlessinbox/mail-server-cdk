@@ -19,6 +19,7 @@ import {
   AdminGetUserCommand,
   AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
+  ListGroupsCommand,
   ListUsersCommand,
 }                                                                               from '@aws-sdk/client-cognito-identity-provider';
 import { LambdaClient }                                                         from '@aws-sdk/client-lambda';
@@ -41,6 +42,7 @@ import {
   CreateIdpUserRequestSchema,
   DeleteIdpUserRequestSchema,
   GetIdpUserRequestSchema,
+  ListIdpGroupsRequestSchema,
   ListIdpUsersRequestSchema,
   SetIdpUserEnabledRequestSchema,
   SetIdpUserPasswordRequestSchema,
@@ -124,6 +126,44 @@ describe('CognitoIdpUsersService', () => {
       const response = await newService().listIdpUsers(context(), create(ListIdpUsersRequestSchema, {}));
 
       expect(response.nextPageToken).toBe('');
+    });
+  });
+
+  describe('listIdpGroups', () => {
+    it('lists the groups of the pool with their names and descriptions', async () => {
+      cognitoMock.on(ListGroupsCommand).resolves({
+        Groups: [{ GroupName: 'staff', Description: 'Staff members' }, { GroupName: 'finance' }],
+      });
+
+      const response = await newService([]).listIdpGroups(context(), create(ListIdpGroupsRequestSchema, { pageSize: 5 }));
+
+      expect(cognitoMock.commandCalls(ListGroupsCommand)[0].args[0].input).toEqual({ UserPoolId: USER_POOL_ID, Limit: 5 });
+      expect(response.groups.map((group) => ({ name: group.name, description: group.description })))
+        .toEqual([{ name: 'staff', description: 'Staff members' }, { name: 'finance', description: undefined }]);
+    });
+
+    it('includes the admin groups', async () => {
+      cognitoMock.on(ListGroupsCommand).resolves({ Groups: [{ GroupName: 'OPS' }, { GroupName: 'staff' }] });
+
+      const response = await newService([toGroupName('ops')]).listIdpGroups(context(), create(ListIdpGroupsRequestSchema, {}));
+
+      expect(response.groups.map((group) => group.name)).toEqual(['OPS', 'staff']);
+    });
+
+    it('passes the page token through and returns the next one', async () => {
+      cognitoMock.on(ListGroupsCommand).resolves({ Groups: [], NextToken: 'after-this' });
+
+      const response = await newService().listIdpGroups(context(), create(ListIdpGroupsRequestSchema, { pageToken: 'this-page' }));
+
+      expect(cognitoMock.commandCalls(ListGroupsCommand)[0].args[0].input.NextToken).toBe('this-page');
+      expect(response.nextPageToken).toBe('after-this');
+    });
+
+    it('rejects a page size above the limit of Cognito before calling Cognito', async () => {
+      await expect(newService().listIdpGroups(context(), create(ListIdpGroupsRequestSchema, { pageSize: 61 })))
+        .rejects.toBeInstanceOf(InvalidInputError);
+
+      expect(cognitoMock.commandCalls(ListGroupsCommand)).toHaveLength(0);
     });
   });
 

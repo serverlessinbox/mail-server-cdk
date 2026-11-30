@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file idp_users.proto.
  */
 export const file_idp_users: GenFile = /*@__PURE__*/
-  fileDesc("Cg9pZHBfdXNlcnMucHJvdG8SDGlkcF91c2Vycy52MSLjAgoHSWRwVXNlchIcCgh1c2VybmFtZRgBIAEoCUIK+kIHcgUQARj/ARIPCgdlbmFibGVkGAIgASgIEiEKC3VzZXJfc3RhdHVzGAMgASgJQgf6QgRyAhhkSACIAQESMwoKY3JlYXRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARI0Cgttb2RpZmllZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAogBARI5CgphdHRyaWJ1dGVzGAYgAygLMiUuaWRwX3VzZXJzLnYxLklkcFVzZXIuQXR0cmlidXRlc0VudHJ5GjEKD0F0dHJpYnV0ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQg4KDF91c2VyX3N0YXR1c0INCgtfY3JlYXRlZF9hdEIOCgxfbW9kaWZpZWRfYXQiowEKE0xpc3RJZHBVc2Vyc1JlcXVlc3QSIgoJcGFnZV9zaXplGAEgASgFQgr6QgcaBRjoBygBSACIAQESIQoKcGFnZV90b2tlbhgCIAEoCUII+kIFcgMYgBBIAYgBARIdCgZmaWx0ZXIYAyABKAlCCPpCBXIDGIAISAKIAQFCDAoKX3BhZ2Vfc2l6ZUINCgtfcGFnZV90b2tlbkIJCgdfZmlsdGVyIlUKFExpc3RJZHBVc2Vyc1Jlc3BvbnNlEiQKBXVzZXJzGAEgAygLMhUuaWRwX3VzZXJzLnYxLklkcFVzZXISFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIjEKEUdldElkcFVzZXJSZXF1ZXN0EhwKCHVzZXJuYW1lGAEgASgJQgr6QgdyBRABGP8BIjkKEkdldElkcFVzZXJSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuaWRwX3VzZXJzLnYxLklkcFVzZXIiugEKFENyZWF0ZUlkcFVzZXJSZXF1ZXN0EhwKCHVzZXJuYW1lGAEgASgJQgr6QgdyBRABGP8BEh4KBWVtYWlsGAIgASgJQgr6QgdyBRj/AWABSACIAQESHAoIcGFzc3dvcmQYAyABKAlCCvpCB3IFEAgYgAgSFAoHZW5hYmxlZBgEIAEoCEgBiAEBEhoKBmdyb3VwcxgFIAMoCUIK+kIHkgEECAAQZEIICgZfZW1haWxCCgoIX2VuYWJsZWQiPAoVQ3JlYXRlSWRwVXNlclJlc3BvbnNlEiMKBHVzZXIYASABKAsyFS5pZHBfdXNlcnMudjEuSWRwVXNlciJJChhTZXRJZHBVc2VyRW5hYmxlZFJlcXVlc3QSHAoIdXNlcm5hbWUYASABKAlCCvpCB3IFEAEY/wESDwoHZW5hYmxlZBgCIAEoCCIbChlTZXRJZHBVc2VyRW5hYmxlZFJlc3BvbnNlImgKGVNldElkcFVzZXJQYXNzd29yZFJlcXVlc3QSHAoIdXNlcm5hbWUYASABKAlCCvpCB3IFEAEY/wESHAoIcGFzc3dvcmQYAiABKAlCCvpCB3IFEAgYgAhKBAgDEARSCXBlcm1hbmVudCIcChpTZXRJZHBVc2VyUGFzc3dvcmRSZXNwb25zZSI0ChREZWxldGVJZHBVc2VyUmVxdWVzdBIcCgh1c2VybmFtZRgBIAEoCUIK+kIHcgUQARj/ASIXChVEZWxldGVJZHBVc2VyUmVzcG9uc2UyvAQKD0lkcFVzZXJzU2VydmljZRJVCgxMaXN0SWRwVXNlcnMSIS5pZHBfdXNlcnMudjEuTGlzdElkcFVzZXJzUmVxdWVzdBoiLmlkcF91c2Vycy52MS5MaXN0SWRwVXNlcnNSZXNwb25zZRJPCgpHZXRJZHBVc2VyEh8uaWRwX3VzZXJzLnYxLkdldElkcFVzZXJSZXF1ZXN0GiAuaWRwX3VzZXJzLnYxLkdldElkcFVzZXJSZXNwb25zZRJYCg1DcmVhdGVJZHBVc2VyEiIuaWRwX3VzZXJzLnYxLkNyZWF0ZUlkcFVzZXJSZXF1ZXN0GiMuaWRwX3VzZXJzLnYxLkNyZWF0ZUlkcFVzZXJSZXNwb25zZRJkChFTZXRJZHBVc2VyRW5hYmxlZBImLmlkcF91c2Vycy52MS5TZXRJZHBVc2VyRW5hYmxlZFJlcXVlc3QaJy5pZHBfdXNlcnMudjEuU2V0SWRwVXNlckVuYWJsZWRSZXNwb25zZRJnChJTZXRJZHBVc2VyUGFzc3dvcmQSJy5pZHBfdXNlcnMudjEuU2V0SWRwVXNlclBhc3N3b3JkUmVxdWVzdBooLmlkcF91c2Vycy52MS5TZXRJZHBVc2VyUGFzc3dvcmRSZXNwb25zZRJYCg1EZWxldGVJZHBVc2VyEiIuaWRwX3VzZXJzLnYxLkRlbGV0ZUlkcFVzZXJSZXF1ZXN0GiMuaWRwX3VzZXJzLnYxLkRlbGV0ZUlkcFVzZXJSZXNwb25zZUJIWkZnaXRodWIuY29tL3NlcnZlcmxlc3NpbmJveC9tYWlsYm94LWlkbC9hZG1pbi1hcGkvaWRwX3VzZXJzO2lkcF91c2Vyc3YxYgZwcm90bzM", [file_google_protobuf_timestamp, file_validate_validate]);
+  fileDesc("Cg9pZHBfdXNlcnMucHJvdG8SDGlkcF91c2Vycy52MSLjAgoHSWRwVXNlchIcCgh1c2VybmFtZRgBIAEoCUIK+kIHcgUQARj/ARIPCgdlbmFibGVkGAIgASgIEiEKC3VzZXJfc3RhdHVzGAMgASgJQgf6QgRyAhhkSACIAQESMwoKY3JlYXRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARI0Cgttb2RpZmllZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAogBARI5CgphdHRyaWJ1dGVzGAYgAygLMiUuaWRwX3VzZXJzLnYxLklkcFVzZXIuQXR0cmlidXRlc0VudHJ5GjEKD0F0dHJpYnV0ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQg4KDF91c2VyX3N0YXR1c0INCgtfY3JlYXRlZF9hdEIOCgxfbW9kaWZpZWRfYXQiowEKE0xpc3RJZHBVc2Vyc1JlcXVlc3QSIgoJcGFnZV9zaXplGAEgASgFQgr6QgcaBRjoBygBSACIAQESIQoKcGFnZV90b2tlbhgCIAEoCUII+kIFcgMYgBBIAYgBARIdCgZmaWx0ZXIYAyABKAlCCPpCBXIDGIAISAKIAQFCDAoKX3BhZ2Vfc2l6ZUINCgtfcGFnZV90b2tlbkIJCgdfZmlsdGVyIlUKFExpc3RJZHBVc2Vyc1Jlc3BvbnNlEiQKBXVzZXJzGAEgAygLMhUuaWRwX3VzZXJzLnYxLklkcFVzZXISFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIjEKEUdldElkcFVzZXJSZXF1ZXN0EhwKCHVzZXJuYW1lGAEgASgJQgr6QgdyBRABGP8BIjkKEkdldElkcFVzZXJSZXNwb25zZRIjCgR1c2VyGAEgASgLMhUuaWRwX3VzZXJzLnYxLklkcFVzZXIivQEKFENyZWF0ZUlkcFVzZXJSZXF1ZXN0EhwKCHVzZXJuYW1lGAEgASgJQgr6QgdyBRABGP8BEh4KBWVtYWlsGAIgASgJQgr6QgdyBRj/AWABSACIAQESHwoIcGFzc3dvcmQYAyABKAlCDYABAfpCB3IFEAgYgAgSFAoHZW5hYmxlZBgEIAEoCEgBiAEBEhoKBmdyb3VwcxgFIAMoCUIK+kIHkgEECAAQZEIICgZfZW1haWxCCgoIX2VuYWJsZWQiPAoVQ3JlYXRlSWRwVXNlclJlc3BvbnNlEiMKBHVzZXIYASABKAsyFS5pZHBfdXNlcnMudjEuSWRwVXNlciJJChhTZXRJZHBVc2VyRW5hYmxlZFJlcXVlc3QSHAoIdXNlcm5hbWUYASABKAlCCvpCB3IFEAEY/wESDwoHZW5hYmxlZBgCIAEoCCIbChlTZXRJZHBVc2VyRW5hYmxlZFJlc3BvbnNlImsKGVNldElkcFVzZXJQYXNzd29yZFJlcXVlc3QSHAoIdXNlcm5hbWUYASABKAlCCvpCB3IFEAEY/wESHwoIcGFzc3dvcmQYAiABKAlCDYABAfpCB3IFEAgYgAhKBAgDEARSCXBlcm1hbmVudCIcChpTZXRJZHBVc2VyUGFzc3dvcmRSZXNwb25zZSI0ChREZWxldGVJZHBVc2VyUmVxdWVzdBIcCgh1c2VybmFtZRgBIAEoCUIK+kIHcgUQARj/ASIXChVEZWxldGVJZHBVc2VyUmVzcG9uc2UiWAoISWRwR3JvdXASGAoEbmFtZRgBIAEoCUIK+kIHcgUQARiAARIiCgtkZXNjcmlwdGlvbhgCIAEoCUII+kIFcgMYgBBIAIgBAUIOCgxfZGVzY3JpcHRpb24ieQoUTGlzdElkcEdyb3Vwc1JlcXVlc3QSIQoJcGFnZV9zaXplGAEgASgFQgn6QgYaBBg8KAFIAIgBARIhCgpwYWdlX3Rva2VuGAIgASgJQgj6QgVyAxiAEEgBiAEBQgwKCl9wYWdlX3NpemVCDQoLX3BhZ2VfdG9rZW4iWAoVTGlzdElkcEdyb3Vwc1Jlc3BvbnNlEiYKBmdyb3VwcxgBIAMoCzIWLmlkcF91c2Vycy52MS5JZHBHcm91cBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkylgUKD0lkcFVzZXJzU2VydmljZRJVCgxMaXN0SWRwVXNlcnMSIS5pZHBfdXNlcnMudjEuTGlzdElkcFVzZXJzUmVxdWVzdBoiLmlkcF91c2Vycy52MS5MaXN0SWRwVXNlcnNSZXNwb25zZRJPCgpHZXRJZHBVc2VyEh8uaWRwX3VzZXJzLnYxLkdldElkcFVzZXJSZXF1ZXN0GiAuaWRwX3VzZXJzLnYxLkdldElkcFVzZXJSZXNwb25zZRJYCg1DcmVhdGVJZHBVc2VyEiIuaWRwX3VzZXJzLnYxLkNyZWF0ZUlkcFVzZXJSZXF1ZXN0GiMuaWRwX3VzZXJzLnYxLkNyZWF0ZUlkcFVzZXJSZXNwb25zZRJkChFTZXRJZHBVc2VyRW5hYmxlZBImLmlkcF91c2Vycy52MS5TZXRJZHBVc2VyRW5hYmxlZFJlcXVlc3QaJy5pZHBfdXNlcnMudjEuU2V0SWRwVXNlckVuYWJsZWRSZXNwb25zZRJnChJTZXRJZHBVc2VyUGFzc3dvcmQSJy5pZHBfdXNlcnMudjEuU2V0SWRwVXNlclBhc3N3b3JkUmVxdWVzdBooLmlkcF91c2Vycy52MS5TZXRJZHBVc2VyUGFzc3dvcmRSZXNwb25zZRJYCg1EZWxldGVJZHBVc2VyEiIuaWRwX3VzZXJzLnYxLkRlbGV0ZUlkcFVzZXJSZXF1ZXN0GiMuaWRwX3VzZXJzLnYxLkRlbGV0ZUlkcFVzZXJSZXNwb25zZRJYCg1MaXN0SWRwR3JvdXBzEiIuaWRwX3VzZXJzLnYxLkxpc3RJZHBHcm91cHNSZXF1ZXN0GiMuaWRwX3VzZXJzLnYxLkxpc3RJZHBHcm91cHNSZXNwb25zZUJMWkpnaXRodWIuY29tL3NlcnZlcmxlc3NpbmJveC9tYWlsLXNlcnZlci1pZGwvYWRtaW4tYXBpL2lkcF91c2VycztpZHBfdXNlcnN2MWIGcHJvdG8z", [file_google_protobuf_timestamp, file_validate_validate]);
 
 /**
  * @generated from message idp_users.v1.IdpUser
@@ -301,6 +301,82 @@ export const DeleteIdpUserResponseSchema: GenMessage<DeleteIdpUserResponse> = /*
   messageDesc(file_idp_users, 12);
 
 /**
+ * IdpGroup is one group of the identity provider, offered as a suggestion when adding a user. Listing it grants nothing.
+ *
+ * @generated from message idp_users.v1.IdpGroup
+ */
+export type IdpGroup = Message<"idp_users.v1.IdpGroup"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: optional string description = 2;
+   */
+  description?: string | undefined;
+};
+
+/**
+ * Describes the message idp_users.v1.IdpGroup.
+ * Use `create(IdpGroupSchema)` to create a new message.
+ */
+export const IdpGroupSchema: GenMessage<IdpGroup> = /*@__PURE__*/
+  messageDesc(file_idp_users, 13);
+
+/**
+ * ListIdpGroupsRequest asks for one page of the identity provider's groups.
+ *
+ * @generated from message idp_users.v1.ListIdpGroupsRequest
+ */
+export type ListIdpGroupsRequest = Message<"idp_users.v1.ListIdpGroupsRequest"> & {
+  /**
+   * 60 is Cognito's ListGroups limit
+   *
+   * @generated from field: optional int32 page_size = 1;
+   */
+  pageSize?: number | undefined;
+
+  /**
+   * @generated from field: optional string page_token = 2;
+   */
+  pageToken?: string | undefined;
+};
+
+/**
+ * Describes the message idp_users.v1.ListIdpGroupsRequest.
+ * Use `create(ListIdpGroupsRequestSchema)` to create a new message.
+ */
+export const ListIdpGroupsRequestSchema: GenMessage<ListIdpGroupsRequest> = /*@__PURE__*/
+  messageDesc(file_idp_users, 14);
+
+/**
+ * ListIdpGroupsResponse returns one page of the identity provider's groups.
+ *
+ * @generated from message idp_users.v1.ListIdpGroupsResponse
+ */
+export type ListIdpGroupsResponse = Message<"idp_users.v1.ListIdpGroupsResponse"> & {
+  /**
+   * @generated from field: repeated idp_users.v1.IdpGroup groups = 1;
+   */
+  groups: IdpGroup[];
+
+  /**
+   * Pass as page_token to fetch the next page; empty when the listing is complete.
+   *
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message idp_users.v1.ListIdpGroupsResponse.
+ * Use `create(ListIdpGroupsResponseSchema)` to create a new message.
+ */
+export const ListIdpGroupsResponseSchema: GenMessage<ListIdpGroupsResponse> = /*@__PURE__*/
+  messageDesc(file_idp_users, 15);
+
+/**
  * IdpUsersService provides operations for managing IdP users (provider-specific).
  *
  * @generated from service idp_users.v1.IdpUsersService
@@ -365,6 +441,17 @@ export const IdpUsersService: GenService<{
     methodKind: "unary";
     input: typeof DeleteIdpUserRequestSchema;
     output: typeof DeleteIdpUserResponseSchema;
+  },
+  /**
+   * ListIdpGroups lists the groups of the identity provider that an admin may name when creating a user.
+   * Implementations that cannot list groups do not serve the method; a caller treats 404 or any error as "no suggestions".
+   *
+   * @generated from rpc idp_users.v1.IdpUsersService.ListIdpGroups
+   */
+  listIdpGroups: {
+    methodKind: "unary";
+    input: typeof ListIdpGroupsRequestSchema;
+    output: typeof ListIdpGroupsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_idp_users, 0);

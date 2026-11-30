@@ -816,6 +816,7 @@ describe('MailboxUserPool.grantAdminAccess', () => {
           Match.objectLike({
             Action: Match.arrayEquals([
               'cognito-idp:ListUsers',
+              'cognito-idp:ListGroups',
               'cognito-idp:AdminCreateUser',
               'cognito-idp:AdminDeleteUser',
               'cognito-idp:AdminSetUserPassword',
@@ -824,6 +825,30 @@ describe('MailboxUserPool.grantAdminAccess', () => {
               'cognito-idp:AdminEnableUser',
               'cognito-idp:AdminAddUserToGroup',
             ]),
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('grants the list-groups action on the pool ARN only', () => {
+    const { pool, stack } = createUserPool();
+    const usersLambda     = new lambda.Function(stack, 'users-lambda', {
+      runtime: lambda.Runtime.NODEJS_LATEST,
+      handler: 'index.handler',
+      code:    lambda.Code.fromInline('exports.handler = async () => {};'),
+    });
+
+    pool.grantAdminAccess(usersLambda);
+
+    const template            = Template.fromStack(stack);
+    const [deployerLogicalId] = Object.keys(template.findResources('Custom::MailboxCognitoDataDeployer'));
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action:   Match.arrayWith(['cognito-idp:ListGroups']),
+            Resource: { 'Fn::GetAtt': [deployerLogicalId, 'userPoolArn'] },
           }),
         ]),
       },

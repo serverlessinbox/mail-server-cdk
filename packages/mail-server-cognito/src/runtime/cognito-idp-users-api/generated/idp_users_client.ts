@@ -16,6 +16,8 @@ import type {
   SetIdpUserPasswordResponse,
   DeleteIdpUserRequest,
   DeleteIdpUserResponse,
+  ListIdpGroupsRequest,
+  ListIdpGroupsResponse,
 } from './idp_users_pb';
 
 import {
@@ -31,6 +33,8 @@ import {
   SetIdpUserPasswordResponseSchema,
   DeleteIdpUserRequestSchema,
   DeleteIdpUserResponseSchema,
+  ListIdpGroupsRequestSchema,
+  ListIdpGroupsResponseSchema,
 } from './idp_users_pb';
 
 // Request types without protobuf Message metadata
@@ -40,6 +44,7 @@ type CreateIdpUserRequestData = Omit<CreateIdpUserRequest, keyof Message>;
 type SetIdpUserEnabledRequestData = Omit<SetIdpUserEnabledRequest, keyof Message>;
 type SetIdpUserPasswordRequestData = Omit<SetIdpUserPasswordRequest, keyof Message>;
 type DeleteIdpUserRequestData = Omit<DeleteIdpUserRequest, keyof Message>;
+type ListIdpGroupsRequestData = Omit<ListIdpGroupsRequest, keyof Message>;
 
 export interface IdpUsersServiceClientConfig {
   endpoint: string;
@@ -228,6 +233,35 @@ export class IdpUsersServiceClient {
 
     const responseData = (await response.json()) as any;
     return fromJson(DeleteIdpUserResponseSchema, responseData);
+  }
+
+  /**
+   * ListIdpGroups lists the groups of the identity provider that an admin may name when creating a user.
+   * Implementations that cannot list groups do not serve the method; a caller treats 404 or any error as "no suggestions".
+   */
+  async listIdpGroups(request?: ListIdpGroupsRequestData): Promise<ListIdpGroupsResponse> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (this.authorization) {
+      headers['Authorization'] = this.authorization;
+    }
+
+    const requestMessage = create(ListIdpGroupsRequestSchema, request || {});
+    const response = await this.fetch(`${this.endpoint}/ListIdpGroups`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(toJson(ListIdpGroupsRequestSchema, requestMessage)),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`ListIdpGroups failed: ${response.status} ${error}`);
+    }
+
+    const responseData = (await response.json()) as any;
+    return fromJson(ListIdpGroupsResponseSchema, responseData);
   }
 
 }
