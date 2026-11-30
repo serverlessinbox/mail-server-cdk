@@ -19,8 +19,7 @@ export const platformOnlyPaths: readonly string[] = [...platformOnlyLambdaNames.
 
 export const platformOnlyEventPaths: readonly string[] = platformOnlyEventNames.map((name) => `resources/events/${name}`);
 
-// Resource files that ZoneClassifier.targetZone labels 'shared-resource' for the zone-imports lint rule.
-// zoneMatrix allows every importer zone, core/ and platform/ included, to import them.
+// Resource files that every zone may import.
 export const sharedResourcePaths: readonly string[] = [
   'resources/tables/data-tables',
   'resources/tables/data-config-table',
