@@ -38,6 +38,10 @@
     "./runtime-test-support": {
       "types": "./src/runtime-test-support.ts",
       "default": "./src/runtime-test-support.ts"
+    },
+    "./tag-keys": {
+      "types": "./src/runtime/handler-kit/tag-keys.ts",
+      "default": "./src/runtime/handler-kit/tag-keys.ts"
     }
   },
   "publishConfig": {
@@ -60,6 +64,10 @@
       "./runtime-test-support": {
         "types": "./lib/runtime-test-support.d.ts",
         "default": "./lib/runtime-test-support.js"
+      },
+      "./tag-keys": {
+        "types": "./lib/runtime/handler-kit/tag-keys.d.ts",
+        "default": "./lib/runtime/handler-kit/tag-keys.js"
       }
     }
   },
