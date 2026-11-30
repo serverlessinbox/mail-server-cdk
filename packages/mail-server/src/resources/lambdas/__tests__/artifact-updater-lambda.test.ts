@@ -177,7 +177,7 @@ describe('ArtifactUpdaterLambda', () => {
         ARTIFACT_VERSION_ONLY,
       ),
       ...ownedStatements('edge function publishing in us-east-1', {
-        Action:   ['lambda:GetFunction', 'lambda:GetFunctionConfiguration', 'lambda:PublishVersion'],
+        Action:   ['lambda:GetFunctionConfiguration', 'lambda:PublishVersion'],
         Effect:   'Allow',
         Resource: accountArn('lambda:us-east-1:', ':function:*'),
       }),

@@ -83,9 +83,9 @@ export class EdgeDeployer extends Construct {
     // deployer deploy a new stack, so the delete of the old resource removes only the old stack.
     const edgeStackName = `${Aws.STACK_NAME}-edge-${PositionHash.ofChild(this, EdgeDeployer.EDGE_STACK_RESOURCE_ID)}`;
 
-    // Scopes the functions and replica log groups, which are named from the edge stack name, and the hashed stack's resource group.
+    // Scopes the functions and the hashed stack's resource group, which are named from the edge stack name.
     const edgeStackNamePattern = `${Aws.STACK_NAME}-edge-*`;
-    this.jmapBlobDownloadRole  = new EdgeFunctionRole(this, 'jmap-blob-download-role', { authKeyStoreTable: props.authKeyStoreTable, patTable: props.patTable, edgeStackNamePattern, logGroupName: props.logGroupName });
+    this.jmapBlobDownloadRole  = new EdgeFunctionRole(this, 'jmap-blob-download-role', { authKeyStoreTable: props.authKeyStoreTable, patTable: props.patTable, logGroupName: props.logGroupName });
     const edgeStack            = new DeployedStack(Stack.of(this).formatArn({
       service:      'cloudformation',
       region:       EdgeDeployer.EDGE_REGION,

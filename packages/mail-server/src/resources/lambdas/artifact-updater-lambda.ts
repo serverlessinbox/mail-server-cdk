@@ -102,12 +102,12 @@ export class ArtifactUpdaterLambda extends TypeScriptLambda {
     this.grantArtifactVersionTagging('lambda:TagResource', ArtifactUpdaterLambda.anyFunctionArn, rootStack);
   }
 
-  /** Edge functions are always in us-east-1. GetFunction on the tagged edge functions is kept for repointing them. */
+  /** Edge functions are always in us-east-1. */
   private grantEdgeLambdaAccess(rootStack: RootStack): void {
     for (const conditions of rootStackResourceTagConditions(rootStack)) {
       this.addToRolePolicy(
         new PolicyStatement({
-          actions:   ['lambda:GetFunction', 'lambda:GetFunctionConfiguration', 'lambda:PublishVersion'],
+          actions:   ['lambda:GetFunctionConfiguration', 'lambda:PublishVersion'],
           resources: [`arn:${Aws.PARTITION}:lambda:us-east-1:${Aws.ACCOUNT_ID}:function:*`],
           conditions,
         }),

@@ -2,7 +2,7 @@
 
 /**
  * Pins what the Lambda@Edge role behind the public blob endpoint adds itself: the log statements, asserted
- * whole, since widening them beyond the function's own replica log groups gives that endpoint more reach
+ * whole, since widening them beyond the configured shared log group gives that endpoint more reach
  * than its code uses. The table statements belong to `AuthKeyStoreTable.grantReadJwks` and
  * `AuthKeyStoreTable.grantReadHmac`; here only the hand-off of the role to those grants is asserted.
  */
@@ -18,14 +18,7 @@ import type { IPatTable }                             from '../../tables/data-pa
 import { DataPatTable }                               from '../../tables/data-pat-table';
 import { EdgeFunctionRole }                           from '../edge-function-role';
 
-const EDGE_STACK_NAME_PATTERN = 'my-stack-edge-*';
-const PAT_TABLE_ARN           = 'arn:aws:dynamodb:us-east-1:123456789012:table/pat';
-const REPLICA_LOG_GROUP_ARN   = {
-  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, `:log-group:/aws/lambda/us-east-1.${EDGE_STACK_NAME_PATTERN}`]],
-};
-const REPLICA_LOG_STREAM_ARN = {
-  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, `:log-group:/aws/lambda/us-east-1.${EDGE_STACK_NAME_PATTERN}:*`]],
-};
+const PAT_TABLE_ARN             = 'arn:aws:dynamodb:us-east-1:123456789012:table/pat';
 const CONFIGURED_LOG_GROUP_NAME = 'shared-log-group';
 const CONFIGURED_LOG_GROUP_ARN  = {
   'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, `:log-group:${CONFIGURED_LOG_GROUP_NAME}`]],
@@ -53,7 +46,7 @@ function createRole(
   patTable: IPatTable = fakePatTable('pat-table'),
 ): { readonly role: EdgeFunctionRole; readonly stack: Stack } {
   const stack = new Stack();
-  const role  = new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: table, patTable, edgeStackNamePattern: EDGE_STACK_NAME_PATTERN, logGroupName: CONFIGURED_LOG_GROUP_NAME });
+  const role  = new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: table, patTable, logGroupName: CONFIGURED_LOG_GROUP_NAME });
   return { role, stack };
 }
 
@@ -61,7 +54,7 @@ function createRole(
 function synthRoleWithPatTable(): Template {
   const stack    = new Stack();
   const patTable = new DataPatTable(Table.fromTableArn(stack, 'pat-table', PAT_TABLE_ARN));
-  new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: fakeAuthKeyStoreTable(), patTable, edgeStackNamePattern: EDGE_STACK_NAME_PATTERN, logGroupName: CONFIGURED_LOG_GROUP_NAME });
+  new EdgeFunctionRole(stack, 'role', { authKeyStoreTable: fakeAuthKeyStoreTable(), patTable, logGroupName: CONFIGURED_LOG_GROUP_NAME });
   return Template.fromStack(stack);
 }
 
@@ -118,26 +111,21 @@ describe('EdgeFunctionRole', () => {
     expect(statementsForAction(template, 'dynamodb:UpdateItem')).toEqual([]);
   });
 
-  it('creates log groups only for the replica log groups of its edge stack, in every region of the account', () => {
-    expect(statementsForResource(synthRole(), REPLICA_LOG_GROUP_ARN)).toEqual([
-      { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: REPLICA_LOG_GROUP_ARN },
-    ]);
-  });
+  it('creates the configured shared log group in every region of the account, and no other log group', () => {
+    const template = synthRole();
 
-  it('writes log streams and events only inside the replica log groups of its edge stack', () => {
-    expect(statementsForResource(synthRole(), REPLICA_LOG_STREAM_ARN)).toEqual([
-      { Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Effect: 'Allow', Resource: REPLICA_LOG_STREAM_ARN },
-    ]);
-  });
-
-  it('creates the configured shared log group in every region of the account', () => {
-    expect(statementsForResource(synthRole(), CONFIGURED_LOG_GROUP_ARN)).toEqual([
+    expect(statementsForAction(template, 'logs:CreateLogGroup')).toEqual([
       { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: CONFIGURED_LOG_GROUP_ARN },
     ]);
   });
 
   it('writes log streams and events only inside the configured shared log group', () => {
-    expect(statementsForResource(synthRole(), CONFIGURED_LOG_STREAM_ARN)).toEqual([
+    const template = synthRole();
+
+    expect(statementsForResource(template, CONFIGURED_LOG_STREAM_ARN)).toEqual([
+      { Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Effect: 'Allow', Resource: CONFIGURED_LOG_STREAM_ARN },
+    ]);
+    expect(statementsForAction(template, 'logs:PutLogEvents')).toEqual([
       { Action: ['logs:CreateLogStream', 'logs:PutLogEvents'], Effect: 'Allow', Resource: CONFIGURED_LOG_STREAM_ARN },
     ]);
   });

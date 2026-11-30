@@ -41,10 +41,6 @@ const isDeployerResource = t.isPartial({
     stackName: t.isRecord(t.isTuple([t.isString(), t.isArray(t.isOneOf([t.isString(), t.isRecord(t.isString())]))])),
   }),
 });
-/** The replica log groups of the edge stack: `/aws/lambda/us-east-1.` then `<root stack>-edge-*`, in any region of this account. */
-const REPLICA_LOG_GROUP_ARN = {
-  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, ':log-group:/aws/lambda/us-east-1.', STACK_NAME_REF, '-edge-*']],
-};
 /** The configured shared log group the deployer passes to the role: `logGroupName` of `synthDeployer`, in any region of this account. */
 const CONFIGURED_LOG_GROUP_ARN = {
   'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, ':log-group:test-log-group']],
@@ -300,12 +296,6 @@ describe('MailboxEdgeDeployer', () => {
         `${ROOT_STACK_NAME}-edgefoo-JmapBlobDownload0A1B-xyz`,
       ],
       [
-        'the replica log group',
-        (template) => renderResources(statementsForAction(template, 'logs:CreateLogGroup')[0].Resource).map((arn) => arn.split('log-group:')[1]),
-        `/aws/lambda/us-east-1.${ROOT_STACK_NAME}-${hashedSuffix}-JmapBlobDownload0A1B-xyz`,
-        `/aws/lambda/us-east-1.${ROOT_STACK_NAME}-edgefoo-JmapBlobDownload0A1B-xyz`,
-      ],
-      [
         'the resource group',
         (template) => renderResources(statementsForAction(template, 'resource-groups:DeleteGroup')[0].Resource).map((arn) => arn.split('group/')[1]),
         `${ROOT_STACK_NAME}-${hashedSuffix}-serverless-inbox`,
@@ -371,13 +361,10 @@ describe('MailboxEdgeDeployer', () => {
   });
 
   describe('JMAP blob download role', () => {
-    it('is created as the deployer’s child "jmap-blob-download-role" and scoped to the stack’s edge stack name', () => {
+    it('is created as the deployer’s child "jmap-blob-download-role"', () => {
       const { template } = synthDeployer();
 
       expect(Object.keys(template.findResources('AWS::IAM::Role'))).toContainEqual(expect.stringMatching(/^edgedeployerjmapblobdownloadrole[0-9A-F]{8}$/));
-      expect(statementsForResource(template, REPLICA_LOG_GROUP_ARN)).toEqual([
-        { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: REPLICA_LOG_GROUP_ARN },
-      ]);
     });
 
     it('creates log groups in every region of the account for the configured log group it is given', () => {
