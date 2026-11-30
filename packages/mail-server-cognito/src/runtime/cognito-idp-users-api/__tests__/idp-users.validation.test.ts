@@ -65,6 +65,20 @@ describe('IdpUsersRequestValidator', () => {
       expect(() => validator.validateCreateIdpUser(create(CreateIdpUserRequestSchema, { username: 'alice', password: '12345678' }))).not.toThrow();
     });
 
+    it('accepts a plain local part', () => {
+      for (const username of ['alice', 'a'.repeat(64)]) {
+        expect(() => validator.validateCreateIdpUser(create(CreateIdpUserRequestSchema, { username, password: 'Passw0rd!' }))).not.toThrow();
+      }
+    });
+
+    it('rejects a name with a space', () => {
+      expect(() => validator.validateCreateIdpUser(create(CreateIdpUserRequestSchema, { username: 'alice smith', password: 'Passw0rd!' }))).toThrow(new InvalidInputError('username must be a mailbox local part of 1 to 64 characters'));
+    });
+
+    it('rejects a name over 64 characters', () => {
+      expect(() => validator.validateCreateIdpUser(create(CreateIdpUserRequestSchema, { username: 'a'.repeat(65), password: 'Passw0rd!' }))).toThrow(new InvalidInputError('username must be a mailbox local part of 1 to 64 characters'));
+    });
+
     it('rejects a missing username before it looks at the password', () => {
       expect(() => validator.validateCreateIdpUser(create(CreateIdpUserRequestSchema, { password: 'Passw0rd!' }))).toThrow(new InvalidInputError('Missing/invalid username'));
     });
@@ -86,6 +100,10 @@ describe('IdpUsersRequestValidator', () => {
       for (const password of ['', '1234567']) {
         expect(() => validator.validateSetIdpUserPassword(create(SetIdpUserPasswordRequestSchema, { username: 'alice', password }))).toThrow(new InvalidInputError('Missing/invalid password'));
       }
+    });
+
+    it('does not apply to set password', () => {
+      expect(() => validator.validateSetIdpUserPassword(create(SetIdpUserPasswordRequestSchema, { username: 'alice smith', password: '12345678' }))).not.toThrow();
     });
   });
 });

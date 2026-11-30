@@ -3,10 +3,12 @@ import { InvalidInputError }                                                    
 import type { CreateIdpUserRequest, ListIdpUsersRequest,
   SetIdpUserPasswordRequest }                                                   from './generated/idp_users_pb';
 
-const MIN_PASSWORD_LENGTH   = 8;
-const MIN_PAGE_SIZE         = 1;
-const MAX_PAGE_SIZE         = 1000;
-const MAX_PAGE_TOKEN_LENGTH = 2048;
+const MIN_PASSWORD_LENGTH           = 8;
+const MIN_PAGE_SIZE                 = 1;
+const MAX_PAGE_SIZE                 = 1000;
+const MAX_PAGE_TOKEN_LENGTH         = 2048;
+const MAX_MAILBOX_LOCAL_PART_LENGTH = 64;
+const MAILBOX_LOCAL_PART_PATTERN    = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
 
 /** A request that names one user. */
 interface UserNamedRequest {
@@ -36,6 +38,7 @@ export class IdpUsersRequestValidator {
 
   public validateCreateIdpUser(request: CreateIdpUserRequest): void {
     this.assertHasUsername(request);
+    this.assertMailboxLocalPart(request.username);
     this.assertPassword(request.password);
   }
 
@@ -55,6 +58,12 @@ export class IdpUsersRequestValidator {
   private assertHasUsername(request: UserNamedRequest): void {
     if (!request.username || request.username.trim().length === 0) {
       throw new InvalidInputError('Missing/invalid username');
+    }
+  }
+
+  private assertMailboxLocalPart(username: string): void {
+    if (username.length > MAX_MAILBOX_LOCAL_PART_LENGTH || !MAILBOX_LOCAL_PART_PATTERN.test(username)) {
+      throw new InvalidInputError('username must be a mailbox local part of 1 to 64 characters');
     }
   }
 
