@@ -4,6 +4,22 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.6](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.5...v0.6.6) (Mon Nov 30 2026)
+
+### fix
+
+* **iam** scope edge function logs and DNS validation records ([d9e94d8](https://github.com/serverlessinbox/mail-server-cdk/commit/d9e94d8bf2ae7b7ce8000127ddd294c3fa1e9a26))
+
+* **iam** narrow UI deploy, updater, support and parameter grants ([7d05593](https://github.com/serverlessinbox/mail-server-cdk/commit/7d05593aadf81365a4914b4a38b9df63aab9619f))
+
+* **iam** narrow table grants and drop config batch read ([d1d5d85](https://github.com/serverlessinbox/mail-server-cdk/commit/d1d5d85abf3f429c29bcfa46ad99ebe189fd5357))
+
+* **iam** narrow email, jobs and expiry Lambda table grants ([159af24](https://github.com/serverlessinbox/mail-server-cdk/commit/159af24d0008c257b9c9f3640181966875728699))
+
+* **iam** narrow search, provisioner, audit writer and DKIM grants ([adb758c](https://github.com/serverlessinbox/mail-server-cdk/commit/adb758c65e8f57c0d9103d4d6ef8270878ad94a2))
+
+* **iam** narrow API Lambda table grants and allow admin log queries ([cb420ea](https://github.com/serverlessinbox/mail-server-cdk/commit/cb420eac04b198920b4361119691685e24164fe4))
+
 ## [0.6.5](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.4...v0.6.5) (Sun Nov 29 2026)
 
 ### fix
