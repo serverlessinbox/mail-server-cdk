@@ -13,8 +13,8 @@ import type { IStateChangeFanout }                                              
 import { EmailProcessingQueueEvent }                                            from '../../events/email-processing-queue-event';
 import { EmailProcessorLambda }                                                 from '../email-processor-lambda';
 
-import { expectGrantedOnceTo, fakeDataBlobStore, fakeDataTable,
-  fakeMailLogTable, fakeQueue }                                                 from './lambda-wrapper-fakes';
+import { expectGrantedOnceTo, fakeChangelogTable, fakeDataBlobStore,
+  fakeDataTable, fakeMailLogTable, fakeQueue }                                  from './lambda-wrapper-fakes';
 import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
 jest.mock('../../events/email-processing-queue-event');
@@ -23,7 +23,7 @@ function synthesize() {
   const { stack, artifactResolver } = arrangeWrapperStack();
   const configTable                 = fakeDataTable('config-table');
   const itemTable                   = fakeDataTable('item-table');
-  const changelogTable              = fakeDataTable('changelog-table');
+  const changelogTable              = fakeChangelogTable('changelog-table');
   const blobStore                   = fakeDataBlobStore('blob-store');
   const emailProcessingQueue        = fakeQueue('email-processing');
   const mailLogTable                = fakeMailLogTable('mail-log-table');
@@ -66,12 +66,17 @@ describe('EmailProcessorLambda', () => {
     });
   });
 
-  it('requests read-write on the config, item and changelog tables for itself', () => {
-    const { lambda, configTable, itemTable, changelogTable } = synthesize();
+  it('requests read-write on the config and item tables for itself', () => {
+    const { lambda, configTable, itemTable } = synthesize();
 
     expectGrantedOnceTo(configTable.grantReadWrite, lambda);
     expectGrantedOnceTo(itemTable.grantReadWrite, lambda);
-    expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
+  });
+
+  it('requests the change-recording grant on the changelog table for itself', () => {
+    const { lambda, changelogTable } = synthesize();
+
+    expectGrantedOnceTo(changelogTable.grantRecordChanges, lambda);
   });
 
   it('requests incoming-email consume and email-blob write on the blob store for itself', () => {

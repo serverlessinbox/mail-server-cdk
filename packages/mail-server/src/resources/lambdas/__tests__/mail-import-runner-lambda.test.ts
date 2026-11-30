@@ -20,6 +20,7 @@ import type { IStateChangeFanout }              from '../../../contracts/state-c
 import { defaultCfnResource }                   from '../../../utils/cfn-resource';
 import { DataBlobStore }                        from '../../buckets/data-blob-store';
 import { AuthKeyStoreTable }                    from '../../tables/auth-key-store-table';
+import { DataChangelogTable }                   from '../../tables/data-changelog-table';
 import { DataTable }                            from '../../tables/data-tables';
 import { MailImportRunnerLambda }               from '../mail-import-runner-lambda';
 
@@ -80,8 +81,11 @@ function arrangeRunner(encrypted: boolean, stateChangeFanout?: IStateChangeFanou
   const runner    = new MailImportRunnerLambda(stack, 'mail-import-runner', {
     artifactResolver: resolverFor(stack),
     itemTable,
-    configTable:       dataTable(stack, 'config-table'),
-    changelogTable:    dataTable(stack, 'changelog-table'),
+    configTable:    dataTable(stack, 'config-table'),
+    changelogTable: new DataChangelogTable(new Table(stack, 'changelog-table', {
+      partitionKey: { name: 'pk', type: AttributeType.STRING },
+      sortKey:      { name: 'sk', type: AttributeType.STRING },
+    })),
     blobStore:         new DataBlobStore(new Bucket(stack, 'blob-bucket')),
     authKeyStoreTable: new AuthKeyStoreTable(stack, 'auth-key-store', key),
   });

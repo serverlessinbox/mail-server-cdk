@@ -7,6 +7,7 @@ import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/sta
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import { EmailProcessingQueueEvent }                   from '../events/email-processing-queue-event';
 import type { IEmailProcessingQueueConsumer }          from '../queues/email-processing-queue';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
 import type { IDataTable }                             from '../tables/data-tables';
 import type { IMailLogTable }                          from '../tables/mail-log-table';
 
@@ -17,7 +18,7 @@ import type { IMailLogTable }                          from '../tables/mail-log-
 export interface EmailProcessorLambdaProps {
   readonly configTable:          IDataTable;
   readonly itemTable:            IDataTable;
-  readonly changelogTable:       IDataTable;
+  readonly changelogTable:       IChangelogTable;
   readonly blobStore:            IDataBlobStore;
   readonly emailProcessingQueue: IEmailProcessingQueueConsumer;
   readonly mailLogTable:         IMailLogTable;
@@ -51,7 +52,7 @@ export class EmailProcessorLambda extends GoLambda implements IStateChangeSource
 
     props.configTable.grantReadWrite(this);
     props.itemTable.grantReadWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
     props.mailLogTable.grantWrite(this);
 
     props.blobStore.grantIncomingEmailConsume(this);

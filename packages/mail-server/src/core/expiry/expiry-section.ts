@@ -7,6 +7,7 @@ import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/sta
 import type { IDataBlobStore }                         from '../../resources/buckets/data-blob-store';
 import { ExpirySweeperLambda }                         from '../../resources/lambdas/expiry-sweeper-lambda';
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
+import type { IChangelogTable }                        from '../../resources/tables/data-changelog-table';
 import type { IPatTable }                              from '../../resources/tables/data-pat-table';
 import type { IDataTable }                             from '../../resources/tables/data-tables';
 
@@ -15,7 +16,7 @@ export interface IExpiryDataInputs {
   readonly itemTable:        IDataTable;
   readonly patTable:         IPatTable;
   readonly configTable:      IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly blobStore:        IDataBlobStore;
   readonly auditEventsQueue: IAuditEventsQueue;
 }

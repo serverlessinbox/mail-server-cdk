@@ -8,6 +8,8 @@ import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/sta
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }                      from '../queues/audit-events-queue';
 import type { ISesEventDeadLetterQueue }               from '../queues/ses-event-dead-letter-queue';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
+import type { IMailFeedbackTable }                     from '../tables/data-mail-feedback-table';
 import type { IDataTable }                             from '../tables/data-tables';
 import type { ISesEventTopic }                         from '../topics/ses-event-topic';
 
@@ -17,8 +19,8 @@ import type { ISesEventTopic }                         from '../topics/ses-event
  */
 export interface SesEventProcessorLambdaProps {
   readonly itemTable:         IDataTable;
-  readonly changelogTable:    IDataTable;
-  readonly mailFeedbackTable: IDataTable;
+  readonly changelogTable:    IChangelogTable;
+  readonly mailFeedbackTable: IMailFeedbackTable;
   readonly configTable:       IDataTable;
   readonly blobStore:         IDataBlobStore;
   readonly auditEventsQueue:  IAuditEventsQueue;
@@ -53,8 +55,8 @@ export class SesEventProcessorLambda extends GoLambda implements IStateChangeSou
     });
 
     props.itemTable.grantReadWrite(this);
-    props.changelogTable.grantReadWrite(this);
-    props.mailFeedbackTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
+    props.mailFeedbackTable.grantRecordFeedback(this);
     props.configTable.grantReadWrite(this);
     props.blobStore.grantEmailBlobWrite(this);
     props.auditEventsQueue.grantSend(this);

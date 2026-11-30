@@ -7,13 +7,14 @@ import type { IDataBlobStore }                         from '../../resources/buc
 import { MailImportRunnerLambda }                      from '../../resources/lambdas/mail-import-runner-lambda';
 import type { IMailImportRunner }                      from '../../resources/lambdas/mail-import-runner-lambda';
 import type { IAuthKeyStoreTable }                     from '../../resources/tables/auth-key-store-table';
+import type { IChangelogTable }                        from '../../resources/tables/data-changelog-table';
 import type { IDataTable }                             from '../../resources/tables/data-tables';
 
 /** What {@link JobsSection} uses of the data section. */
 export interface IJobsDataInputs {
   readonly itemTable:      IDataTable;
   readonly configTable:    IDataTable;
-  readonly changelogTable: IDataTable;
+  readonly changelogTable: IChangelogTable;
   readonly blobStore:      IDataBlobStore;
 }
 

@@ -10,6 +10,8 @@ import type { IDataBlobStore }                         from '../../resources/buc
 import { EmailProcessorLambda }                        from '../../resources/lambdas/email-processor-lambda';
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                     from '../../resources/queues/email-sending-queue';
+import type { IChangelogTable }                        from '../../resources/tables/data-changelog-table';
+import type { IMailFeedbackTable }                     from '../../resources/tables/data-mail-feedback-table';
 import type { DynamoTableEncryptionProps }             from '../../resources/tables/data-table-props';
 import type { IDataTable }                             from '../../resources/tables/data-tables';
 import type { IMailLogTable }                          from '../../resources/tables/mail-log-table';
@@ -23,8 +25,8 @@ import { SesRules }                                    from './ses-rules';
 export interface IEmailDataInputs {
   readonly configTable:       IDataTable;
   readonly itemTable:         IDataTable;
-  readonly changelogTable:    IDataTable;
-  readonly mailFeedbackTable: IDataTable;
+  readonly changelogTable:    IChangelogTable;
+  readonly mailFeedbackTable: IMailFeedbackTable;
   readonly blobStore:         IDataBlobStore;
   /** The raw bucket the SES receipt rules deliver into. */
   readonly blobStoreBucket:  IBucket;

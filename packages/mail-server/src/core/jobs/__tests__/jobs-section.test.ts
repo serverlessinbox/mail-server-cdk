@@ -15,6 +15,7 @@ import { App, BootstraplessSynthesizer }        from 'aws-cdk-lib';
 import { resourcesOfType }                      from '../../../__tests__/iam-test-helpers';
 import { fakeDataBlobStore }                    from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
 import { AuthKeyStoreTable }                    from '../../../resources/tables/auth-key-store-table';
+import { DataChangelogTable }                   from '../../../resources/tables/data-changelog-table';
 import { DataTable }                            from '../../../resources/tables/data-tables';
 import { JobsSection, type JobsSectionProps }   from '../jobs-section';
 
@@ -53,8 +54,11 @@ function sectionProps(stack: cdk.Stack, authKeyStoreTable: AuthKeyStoreTable): J
     data:             {
       itemTable:      dataTable(stack, 'item-table'),
       configTable:    dataTable(stack, 'config-table'),
-      changelogTable: dataTable(stack, 'changelog-table'),
-      blobStore:      fakeDataBlobStore('blob-store'),
+      changelogTable: new DataChangelogTable(new Table(stack, 'changelog-table', {
+        partitionKey: { name: 'pk', type: AttributeType.STRING },
+        sortKey:      { name: 'sk', type: AttributeType.STRING },
+      })),
+      blobStore: fakeDataBlobStore('blob-store'),
     },
     auth: { authKeyStoreTable },
   };

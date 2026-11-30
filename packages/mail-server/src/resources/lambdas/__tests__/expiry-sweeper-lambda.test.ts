@@ -16,8 +16,8 @@ import type { IStateChangeFanout }                                              
 import { DataTable }                                                            from '../../tables/data-tables';
 import { ExpirySweeperLambda }                                                  from '../expiry-sweeper-lambda';
 
-import { expectGrantedOnceTo, fakeDataBlobStore, fakeDataTable, fakePatTable,
-  fakeQueue }                                                                   from './lambda-wrapper-fakes';
+import { expectGrantedOnceTo, fakeChangelogTable, fakeDataBlobStore,
+  fakeDataTable, fakePatTable, fakeQueue }                                      from './lambda-wrapper-fakes';
 
 const SWEEPER_ENVIRONMENT_NAMES = [
   'AUDIT_EVENTS_QUEUE_URL', 'BLOB_STORAGE_NAME', 'CHANGELOG_TABLE_NAME', 'CONFIG_TABLE_NAME', 'ITEM_TABLE_NAME',
@@ -42,7 +42,7 @@ function arrangeSweeper(stateChangeFanout?: IStateChangeFanout) {
   }));
   const patTable         = fakePatTable('pat-table');
   const configTable      = fakeDataTable('config-table');
-  const changelogTable   = fakeDataTable('changelog-table');
+  const changelogTable   = fakeChangelogTable('changelog-table');
   const blobStore        = fakeDataBlobStore('blob-store');
   const auditEventsQueue = fakeQueue('audit-events');
   const lambda           = new ExpirySweeperLambda(stack, 'expiry-sweeper', {
@@ -102,13 +102,13 @@ describe('ExpirySweeperLambda', () => {
     });
   });
 
-  it('requests the expiry notice, config read, email blob write, changelog read-write and audit send grants for itself', () => {
+  it('requests the expiry notice, config read, email blob write, changelog recording and audit send grants for itself', () => {
     const { lambda, patTable, configTable, blobStore, changelogTable, auditEventsQueue } = arrangeSweeper();
 
     expectGrantedOnceTo(patTable.grantPatExpiryNotify, lambda);
     expectGrantedOnceTo(configTable.grantRead, lambda);
     expectGrantedOnceTo(blobStore.grantEmailBlobWrite, lambda);
-    expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
+    expectGrantedOnceTo(changelogTable.grantRecordChanges, lambda);
     expectGrantedOnceTo(auditEventsQueue.grantSend, lambda);
   });
 
