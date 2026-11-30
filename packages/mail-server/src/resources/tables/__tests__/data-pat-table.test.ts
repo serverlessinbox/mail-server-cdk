@@ -36,7 +36,7 @@ interface AccessStatement {
 const TABLE_ARN = 'arn:aws:dynamodb:us-west-2:123456789012:table/pat';
 
 const GRANT_METHODS: readonly GrantMethod[] = [
-  'grantPatLookup',
+  'grantPatLookupAndRecordLastUsed',
   'grantPatEdgeLookup',
   'grantPatManage',
   'grantPatRevokeForPrincipal',
@@ -68,8 +68,8 @@ function grantedStatements(method: GrantMethod): AccessStatement[] {
 }
 
 describe('DataPatTable', () => {
-  it('grantPatLookup reads a token row by its PAT key and updates only lastUsedAt on it', () => {
-    expect(grantedStatements('grantPatLookup')).toEqual([
+  it('grantPatLookupAndRecordLastUsed reads a token row by its PAT key and updates only lastUsedAt on it', () => {
+    expect(grantedStatements('grantPatLookupAndRecordLastUsed')).toEqual([
       {
         actions:   ['dynamodb:GetItem'],
         resources: [TABLE_ARN],

@@ -9,9 +9,12 @@ import { Construct }                                                            
 import { MAIL_SERVER_ARTIFACT_PACKAGE }                                         from '../../../contracts/mail-server-artifact-package';
 import type { IDataBlobStore }                                                  from '../../../resources/buckets/data-blob-store';
 import { DataDeployerWorkerLambda }                                             from '../../../resources/lambdas/mail-server-data-deployer-worker-lambda';
+import type { IAuditLogTable }                                                  from '../../../resources/tables/data-audit-log-table';
+import type { IChangelogTable }                                                 from '../../../resources/tables/data-changelog-table';
 import type { IConfigTable }                                                    from '../../../resources/tables/data-config-table';
+import type { IItemTable }                                                      from '../../../resources/tables/data-item-table';
+import type { IMailFeedbackTable }                                              from '../../../resources/tables/data-mail-feedback-table';
 import type { IPatTable }                                                       from '../../../resources/tables/data-pat-table';
-import type { IDataTable }                                                      from '../../../resources/tables/data-tables';
 import { DataStackRef }                                                         from '../mail-server-data-stack-ref';
 import type { MailServerDataStackParameters }                                   from '../mail-server-data-stack';
 
@@ -41,10 +44,10 @@ export class DataDeployer extends Construct {
   private static readonly TEMPLATE_OBJECT = 'data-stack-template.json';
 
   public readonly configTable: IConfigTable;
-  public readonly itemTable: IDataTable;
-  public readonly changelogTable: IDataTable;
-  public readonly auditLogTable: IDataTable;
-  public readonly mailFeedbackTable: IDataTable;
+  public readonly itemTable: IItemTable;
+  public readonly changelogTable: IChangelogTable;
+  public readonly auditLogTable: IAuditLogTable;
+  public readonly mailFeedbackTable: IMailFeedbackTable;
   public readonly patTable: IPatTable;
 
   /** Grant-scoped handle to `blobStoreBucket`. Forwarded from `DataStackRef`. */

@@ -19,9 +19,11 @@ export const platformOnlyPaths: readonly string[] = [...platformOnlyLambdaNames.
 
 export const platformOnlyEventPaths: readonly string[] = platformOnlyEventNames.map((name) => `resources/events/${name}`);
 
-// The three contract files outside core/ that platform files and platform-list files may import.
-export const contractResourcePaths: readonly string[] = [
+// Resource files that ZoneClassifier.targetZone labels 'shared-resource' for the zone-imports lint rule.
+// zoneMatrix allows every importer zone, core/ and platform/ included, to import them.
+export const sharedResourcePaths: readonly string[] = [
   'resources/tables/data-tables',
+  'resources/tables/data-config-table',
   'resources/queues/audit-events-queue',
   'resources/lambdas/identity-provisioner-lambda',
 ];
@@ -37,7 +39,7 @@ export const targetZones = [
   'platform',
   'platform-list',
   'platform-list-event',
-  'contract-resource',
+  'shared-resource',
   'resources',
   'contracts',
   'utils-runtime',
@@ -61,7 +63,7 @@ export const zoneMatrix: readonly ZoneCell[] = [
   ['core', 'platform', 'forbid'],
   ['core', 'platform-list', 'forbid'],
   ['core', 'platform-list-event', 'forbid'],
-  ['core', 'contract-resource', 'allow'],
+  ['core', 'shared-resource', 'allow'],
   ['core', 'resources', 'allow'],
   ['core', 'contracts', 'allow'],
   ['core', 'utils-runtime', 'allow'],
@@ -73,7 +75,7 @@ export const zoneMatrix: readonly ZoneCell[] = [
   ['platform', 'platform', 'allow'],
   ['platform', 'platform-list', 'allow'],
   ['platform', 'platform-list-event', 'allow'],
-  ['platform', 'contract-resource', 'allow'],
+  ['platform', 'shared-resource', 'allow'],
   ['platform', 'resources', 'forbid'],
   ['platform', 'contracts', 'allow'],
   ['platform', 'utils-runtime', 'allow'],
@@ -85,7 +87,7 @@ export const zoneMatrix: readonly ZoneCell[] = [
   ['platform-list', 'platform', 'allow'],
   ['platform-list', 'platform-list', 'forbid'],
   ['platform-list', 'platform-list-event', 'allow'],
-  ['platform-list', 'contract-resource', 'allow'],
+  ['platform-list', 'shared-resource', 'allow'],
   ['platform-list', 'resources', 'forbid'],
   ['platform-list', 'contracts', 'allow'],
   ['platform-list', 'utils-runtime', 'allow'],
@@ -97,7 +99,7 @@ export const zoneMatrix: readonly ZoneCell[] = [
   ['resources', 'platform', 'typeOnly'],
   ['resources', 'platform-list', 'forbid'],
   ['resources', 'platform-list-event', 'forbid'],
-  ['resources', 'contract-resource', 'allow'],
+  ['resources', 'shared-resource', 'allow'],
   ['resources', 'resources', 'allow'],
   ['resources', 'contracts', 'allow'],
   ['resources', 'utils-runtime', 'allow'],
@@ -109,7 +111,7 @@ export const zoneMatrix: readonly ZoneCell[] = [
   ['contracts', 'platform', 'forbid'],
   ['contracts', 'platform-list', 'allow'],
   ['contracts', 'platform-list-event', 'allow'],
-  ['contracts', 'contract-resource', 'allow'],
+  ['contracts', 'shared-resource', 'allow'],
   ['contracts', 'resources', 'allow'],
   ['contracts', 'contracts', 'allow'],
   ['contracts', 'utils-runtime', 'allow'],
@@ -121,7 +123,7 @@ export const zoneMatrix: readonly ZoneCell[] = [
   ['other', 'platform', 'allow'],
   ['other', 'platform-list', 'allow'],
   ['other', 'platform-list-event', 'allow'],
-  ['other', 'contract-resource', 'allow'],
+  ['other', 'shared-resource', 'allow'],
   ['other', 'resources', 'allow'],
   ['other', 'contracts', 'allow'],
   ['other', 'utils-runtime', 'allow'],

@@ -13,7 +13,7 @@ export interface IPatTable {
   readonly tableArn: string;
 
   /** Reads a token row by its key, and updates only its `lastUsedAt` attribute on it. */
-  grantPatLookup(grantee: IGrantable): void;
+  grantPatLookupAndRecordLastUsed(grantee: IGrantable): void;
 
   /** Reads a token row by its key for the blob download edge function: `GetItem` only, on `PAT#` keys, and only the attributes the verdict reads. */
   grantPatEdgeLookup(grantee: IGrantable): void;
@@ -44,7 +44,7 @@ export class DataPatTable implements IPatTable {
     this.tableArn  = table.tableArn;
   }
 
-  public grantPatLookup(grantee: IGrantable): void {
+  public grantPatLookupAndRecordLastUsed(grantee: IGrantable): void {
     Grant.addToPrincipal({
       grantee,
       actions:      ['dynamodb:GetItem'],

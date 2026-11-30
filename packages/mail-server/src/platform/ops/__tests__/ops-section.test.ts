@@ -6,19 +6,19 @@
  * fixed ids (their paths are part of every resource's logical ID, so a rename replaces deployed
  * resources), including the removal that exists only when a regional certificate was created.
  */
-import { renderWithTokens }                                from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
-import { ServerlessInboxTagKeys, VENDOR_ACCOUNT_ID }       from '@serverlessinbox/mail-server-cdk-shared';
-import { Match, Template }                                 from 'aws-cdk-lib/assertions';
-import * as acm                                            from 'aws-cdk-lib/aws-certificatemanager';
-import { CfnParameter, CfnResource, TagManager }           from 'aws-cdk-lib';
-import type { Stack }                                      from 'aws-cdk-lib';
-import * as t                                              from 'typanion';
+import { renderWithTokens }                                  from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
+import { ServerlessInboxTagKeys, VENDOR_ACCOUNT_ID }         from '@serverlessinbox/mail-server-cdk-shared';
+import { Match, Template }                                   from 'aws-cdk-lib/assertions';
+import * as acm                                              from 'aws-cdk-lib/aws-certificatemanager';
+import { CfnParameter, CfnResource, TagManager }             from 'aws-cdk-lib';
+import type { Stack }                                        from 'aws-cdk-lib';
+import * as t                                                from 'typanion';
 
-import { isTemplateValue, resourcesOfType }                from '../../../__tests__/template-resources';
-import { newArtifactResolver, newDataTable, newTestStack } from '../../__tests__/platform-helpers';
-import { OpsSection }                                      from '../ops-section';
-import type { OpsSectionProps }                            from '../ops-section';
-import { SendStackFailuresMode }                           from '../stack-failure-detection';
+import { isTemplateValue, resourcesOfType }                  from '../../../__tests__/template-resources';
+import { newArtifactResolver, newConfigTable, newTestStack } from '../../__tests__/platform-helpers';
+import { OpsSection }                                        from '../ops-section';
+import type { OpsSectionProps }                              from '../ops-section';
+import { SendStackFailuresMode }                             from '../stack-failure-detection';
 
 const isStateMachineProperties = t.isPartial({ DefinitionString: isTemplateValue });
 
@@ -30,7 +30,7 @@ function newSection(stack: Stack, overrides: Partial<OpsSectionProps> = {}): Ops
     vendorAccountIds: [VENDOR_ACCOUNT_ID],
     domainName:       'example.com',
     data:             {
-      configTable: newDataTable(stack, 'config-table'),
+      configTable: newConfigTable(stack, 'config-table'),
     },
     edge: { jmapBlobDownloadVersionArn: VERSION_ARN },
     ...overrides,

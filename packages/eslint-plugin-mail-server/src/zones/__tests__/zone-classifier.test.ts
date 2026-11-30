@@ -97,7 +97,7 @@ describe('ZoneClassifier.targetZone', () => {
     ['platform', 'packages/mail-server/src/platform/x.ts', 'platform'],
     ['a platform-only lambda', 'packages/mail-server/src/resources/lambdas/support-api-lambda.ts', 'platform-list'],
     ['a platform-only event', 'packages/mail-server/src/resources/events/stack-failed-event.ts', 'platform-list-event'],
-    ['a contract resource', 'packages/mail-server/src/resources/tables/data-tables.ts', 'contract-resource'],
+    ['a shared resource', 'packages/mail-server/src/resources/tables/data-tables.ts', 'shared-resource'],
     ['another resource', 'packages/mail-server/src/resources/tables/other.ts', 'resources'],
     ['a contract', 'packages/mail-server/src/contracts/x.ts', 'contracts'],
     ['a utility', 'packages/mail-server/src/utils/x.ts', 'utils-runtime'],

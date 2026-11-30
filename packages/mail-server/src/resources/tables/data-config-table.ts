@@ -13,15 +13,40 @@ export interface IConfigTable extends IDataTable {
    * and the pointer; `ReturnValues` must be `NONE`. No read, put or delete is granted here.
    */
   grantActiveSieveScriptUpdate(grantee: IGrantable): void;
+
+  /**
+   * Grants `grantee` `dynamodb:GetItem`, `dynamodb:PutItem` and `dynamodb:UpdateItem` on the license and instance-stats
+   * rows only, to read and write the stored license and its stats. No index, query, delete or batch read is granted here.
+   */
+  grantLicenseRefresh(grantee: IGrantable): void;
 }
 
 /**
- * Wraps the config table imported (by ARN) from the data sub-stack. Adds the config-only grant to the shared
- * {@link DataTable} grants. A plain class, not a construct: it adds no node of its own to the construct tree.
+ * Wraps the config table imported (by ARN) from the data sub-stack. Adds the config-only grants to the shared
+ * {@link DataTable} grants and narrows its read and read-write grants. A plain class, not a construct: it adds no node
+ * of its own to the construct tree.
  */
 export class DataConfigTable extends DataTable implements IConfigTable {
   constructor(table: ITable) {
     super(table);
+  }
+
+  /** Omits `dynamodb:BatchGetItem`: the config table is never batch-read. */
+  public grantRead(grantee: IGrantable): void {
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['dynamodb:GetItem', 'dynamodb:Query'],
+      resourceArns: [this.tableArn, `${this.tableArn}/index/*`],
+    });
+  }
+
+  /** Omits `dynamodb:BatchGetItem`: the config table is never batch-read. */
+  public grantReadWrite(grantee: IGrantable): void {
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['dynamodb:GetItem', 'dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'],
+      resourceArns: [this.tableArn, `${this.tableArn}/index/*`],
+    });
   }
 
   public grantActiveSieveScriptUpdate(grantee: IGrantable): void {
@@ -35,6 +60,17 @@ export class DataConfigTable extends DataTable implements IConfigTable {
           'dynamodb:Attributes':   ['pk', 'sk', 'activeSieveScriptId'],
           'dynamodb:ReturnValues': ['NONE'],
         },
+      },
+    });
+  }
+
+  public grantLicenseRefresh(grantee: IGrantable): void {
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem'],
+      resourceArns: [this.tableArn],
+      conditions:   {
+        'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['LICENSE', 'INSTANCE#STATS'] },
       },
     });
   }

@@ -7,9 +7,12 @@ import { Construct }                                               from 'constru
 
 import type { IDataBlobStore }                                     from '../../resources/buckets/data-blob-store';
 import type { IAuditEventsQueue }                                  from '../../resources/queues/audit-events-queue';
+import type { IAuditLogTable }                                     from '../../resources/tables/data-audit-log-table';
+import type { IChangelogTable }                                    from '../../resources/tables/data-changelog-table';
 import type { IConfigTable }                                       from '../../resources/tables/data-config-table';
+import type { IItemTable }                                         from '../../resources/tables/data-item-table';
+import type { IMailFeedbackTable }                                 from '../../resources/tables/data-mail-feedback-table';
 import type { IPatTable }                                          from '../../resources/tables/data-pat-table';
-import type { IDataTable }                                         from '../../resources/tables/data-tables';
 
 import { AuditWriting }                                            from './audit-writing';
 import { DataDeployer }                                            from './delivery/mail-server-data-deployer';
@@ -37,10 +40,10 @@ export class DataSection extends Construct {
   /** The S3-safe name of the main stack, a deploy-time token. */
   public readonly mainStackNameBase: string;
   public readonly configTable: IConfigTable;
-  public readonly itemTable: IDataTable;
-  public readonly changelogTable: IDataTable;
-  public readonly auditLogTable: IDataTable;
-  public readonly mailFeedbackTable: IDataTable;
+  public readonly itemTable: IItemTable;
+  public readonly changelogTable: IChangelogTable;
+  public readonly auditLogTable: IAuditLogTable;
+  public readonly mailFeedbackTable: IMailFeedbackTable;
   public readonly patTable: IPatTable;
   public readonly blobStore: IDataBlobStore;
   public readonly blobStoreBucket: IBucket;

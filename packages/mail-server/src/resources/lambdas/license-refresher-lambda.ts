@@ -5,14 +5,14 @@ import { Aws, Duration }                from 'aws-cdk-lib';
 import { Construct }                    from 'constructs';
 
 import { LicenseRefreshSchedule }       from '../events/license-refresh-schedule';
-import type { IDataTable }              from '../tables/data-tables';
+import type { IConfigTable }            from '../tables/data-config-table';
 
 /**
  * The config table the refresher reads and writes, the core domain it refreshes against, the vendor
  * accounts it calls and the daily schedule time. The caller supplies all of them.
  */
 export interface LicenseRefresherLambdaProps {
-  readonly configTable:      IDataTable;
+  readonly configTable:      IConfigTable;
   readonly artifactResolver: IArtifactResolver;
   readonly coreDomain:       string;
   /** AWS account IDs hosting the vendor service API, resolved by the caller. Scopes the execute-api:Invoke permission. */
@@ -40,7 +40,7 @@ export class LicenseRefresherLambda extends GoLambda {
       },
     });
 
-    props.configTable.grantReadWrite(this);
+    props.configTable.grantLicenseRefresh(this);
 
     this.grantLicenseApiAccess(props.vendorAccountIds);
 

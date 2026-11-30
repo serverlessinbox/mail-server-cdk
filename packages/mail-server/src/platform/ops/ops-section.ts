@@ -5,7 +5,7 @@ import * as awslambda                                   from 'aws-cdk-lib/aws-la
 import { Fn }                                           from 'aws-cdk-lib';
 import { Construct }                                    from 'constructs';
 
-import type { IDataTable }                              from '../../resources/tables/data-tables';
+import type { IConfigTable }                            from '../../resources/tables/data-config-table';
 
 import { LicenseRefresh }                               from './license-refresh';
 import { StackFailureDetection, SendStackFailuresMode } from './stack-failure-detection';
@@ -18,7 +18,7 @@ import { SweeperInfra }                                 from './sweeper/sweeper-
 
 /** What {@link OpsSection} uses of the data section. */
 export interface IOpsDataInputs {
-  readonly configTable: IDataTable;
+  readonly configTable: IConfigTable;
 }
 
 /** What {@link OpsSection} uses of the edge section. */

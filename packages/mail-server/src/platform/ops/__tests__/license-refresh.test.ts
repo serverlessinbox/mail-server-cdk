@@ -7,12 +7,12 @@
  * owns it; if either rule is missing or points at another stack, licenses silently go stale.
  */
 
-import { VENDOR_ACCOUNT_ID }                               from '@serverlessinbox/mail-server-cdk-shared';
-import { Template }                                        from 'aws-cdk-lib/assertions';
-import type { Stack }                                      from 'aws-cdk-lib';
+import { VENDOR_ACCOUNT_ID }                                 from '@serverlessinbox/mail-server-cdk-shared';
+import { Template }                                          from 'aws-cdk-lib/assertions';
+import type { Stack }                                        from 'aws-cdk-lib';
 
-import { newArtifactResolver, newDataTable, newTestStack } from '../../__tests__/platform-helpers';
-import { LicenseRefresh }                                  from '../license-refresh';
+import { newArtifactResolver, newConfigTable, newTestStack } from '../../__tests__/platform-helpers';
+import { LicenseRefresh }                                    from '../license-refresh';
 
 describe('LicenseRefresh', () => {
   let stack: Stack;
@@ -21,7 +21,7 @@ describe('LicenseRefresh', () => {
   beforeEach(() => {
     stack = newTestStack('TestStack');
     new LicenseRefresh(stack, 'license-refresh', {
-      configTable:      newDataTable(stack, 'config-table'),
+      configTable:      newConfigTable(stack, 'config-table'),
       artifactResolver: newArtifactResolver(stack),
       coreDomain:       'example.com',
       vendorAccountIds: [VENDOR_ACCOUNT_ID],

@@ -19,9 +19,29 @@ export function fakeDataTable(name: string) {
   return { tableName: name, tableArn: `arn:fake:${name}`, grantRead: grantSpy(), grantReadWrite: grantSpy(), grantConditionCheck: grantSpy(), grantBatchWrite: grantSpy() };
 }
 
-/** Stands in for the `IConfigTable`: the `IDataTable` members plus the active-script pointer grant. */
+/** Stands in for the `IConfigTable`: the `IDataTable` members plus the config-only grants. */
 export function fakeConfigTable(name: string) {
-  return { ...fakeDataTable(name), grantActiveSieveScriptUpdate: grantSpy() };
+  return { ...fakeDataTable(name), grantActiveSieveScriptUpdate: grantSpy(), grantLicenseRefresh: grantSpy() };
+}
+
+/** Stands in for the `IItemTable`. */
+export function fakeItemTable(name: string) {
+  return { ...fakeDataTable(name), grantPushSubscriptionPrune: grantSpy() };
+}
+
+/** Stands in for the `IChangelogTable`. */
+export function fakeChangelogTable(name: string) {
+  return { ...fakeDataTable(name), grantRecordChanges: grantSpy(), grantReadChanges: grantSpy() };
+}
+
+/** Stands in for the `IMailFeedbackTable`. */
+export function fakeMailFeedbackTable(name: string) {
+  return { ...fakeDataTable(name), grantRecordFeedback: grantSpy() };
+}
+
+/** Stands in for the `IAuditLogTable`. */
+export function fakeAuditLogTable(name: string) {
+  return { ...fakeDataTable(name), grantAppend: grantSpy() };
 }
 
 /** Stands in for the `IMailLogTable`. */
@@ -52,14 +72,14 @@ export function fakeWebSocketTable(name: string) {
 /** Stands in for the `IPatTable`. */
 export function fakePatTable(name: string) {
   return {
-    tableName:                  name,
-    tableArn:                   `arn:fake:${name}`,
-    grantPatLookup:             grantSpy(),
-    grantPatEdgeLookup:         grantSpy(),
-    grantPatManage:             grantSpy(),
-    grantPatRevokeForPrincipal: grantSpy(),
-    grantPatExpiryNotify:       grantSpy(),
-    grantPatOwnerRead:          grantSpy(),
+    tableName:                       name,
+    tableArn:                        `arn:fake:${name}`,
+    grantPatLookupAndRecordLastUsed: grantSpy(),
+    grantPatEdgeLookup:              grantSpy(),
+    grantPatManage:                  grantSpy(),
+    grantPatRevokeForPrincipal:      grantSpy(),
+    grantPatExpiryNotify:            grantSpy(),
+    grantPatOwnerRead:               grantSpy(),
   };
 }
 
