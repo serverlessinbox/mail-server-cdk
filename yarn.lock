@@ -1960,9 +1960,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@serverlessinbox/artifact-registry@npm:^0.3.6":
-  version: 0.3.6
-  resolution: "@serverlessinbox/artifact-registry@npm:0.3.6"
+"@serverlessinbox/artifact-registry@npm:^0.3.7":
+  version: 0.3.7
+  resolution: "@serverlessinbox/artifact-registry@npm:0.3.7"
   dependencies:
     "@aws-sdk/client-s3": "npm:^3"
     clipanion: "npm:^3.2.1"
@@ -1972,7 +1972,7 @@ __metadata:
     typanion: "npm:^3.14.0"
   bin:
     artifact-registry: dist/cli-entry.js
-  checksum: 10c0/4e58bdcd88a79f33ab77e82e6919933e8720bd1c788e56a65f742872e21ca13d17f83e9501c79ed4eb574cb6e5837efdf831dbbdeb43483619742389bad6376f
+  checksum: 10c0/76a25e57867cf9d74f0cf66f69f8c2cf3cb43101d4edddcd44164731e681e8bbbe14eb05d71edd51f8c9c742cd91764497778c0c94b6f5dbd99fb938774e64ef
   languageName: node
   linkType: hard
 
@@ -2043,7 +2043,7 @@ __metadata:
     "@aws-sdk/client-route-53": "npm:^3.1132.0"
     "@aws-sdk/client-s3": "npm:^3.1132.0"
     "@aws-sdk/client-sfn": "npm:^3.1132.0"
-    "@serverlessinbox/artifact-registry": "npm:^0.3.6"
+    "@serverlessinbox/artifact-registry": "npm:^0.3.7"
     "@serverlessinbox/artifact-registry-cdk": "npm:^0.3.0"
     "@serverlessinbox/mail-server-bundler": "workspace:*"
     "@types/jest": "npm:^29.0.0"
@@ -2073,7 +2073,7 @@ __metadata:
     "@aws-sdk/client-lambda": "npm:^3.1132.0"
     "@aws-sdk/client-sqs": "npm:^3.1132.0"
     "@bufbuild/protobuf": "npm:^2.2.3"
-    "@serverlessinbox/artifact-registry": "npm:^0.3.6"
+    "@serverlessinbox/artifact-registry": "npm:^0.3.7"
     "@serverlessinbox/artifact-registry-cdk": "npm:^0.3.0"
     "@serverlessinbox/mail-server": "workspace:*"
     "@serverlessinbox/mail-server-addon-sdk": "workspace:*"
@@ -2117,7 +2117,7 @@ __metadata:
     "@aws-sdk/client-route-53": "npm:^3.1132.0"
     "@aws-sdk/client-s3": "npm:^3.1132.0"
     "@aws-sdk/client-sfn": "npm:^3.1132.0"
-    "@serverlessinbox/artifact-registry": "npm:^0.3.6"
+    "@serverlessinbox/artifact-registry": "npm:^0.3.7"
     "@serverlessinbox/artifact-registry-cdk": "npm:^0.3.0"
     "@serverlessinbox/mail-server-bundler": "workspace:*"
     "@serverlessinbox/mail-server-cdk-shared": "workspace:*"
@@ -6845,7 +6845,7 @@ __metadata:
   resolution: "mail-server-cdk@workspace:."
   dependencies:
     "@jwpkg/gitversion": "npm:^1.4.0-pack-order.3"
-    "@serverlessinbox/artifact-registry": "npm:^0.3.6"
+    "@serverlessinbox/artifact-registry": "npm:^0.3.7"
     "@serverlessinbox/artifact-registry-cdk": "npm:^0.3.0"
     "@serverlessinbox/artifact-registry-gitversion": "npm:^0.3.4"
     "@serverlessinbox/eslint-plugin-mail-server": "workspace:*"

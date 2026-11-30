@@ -20,7 +20,10 @@ jest.mock('@serverlessinbox/artifact-registry', () =>
   (jest.requireActual('./updater-helpers') as typeof import('./updater-helpers')).artifactRegistryModuleMock(),
 );
 
-const { readReleasePointer } = registryMocks();
+const { readReleasePointer }          = registryMocks();
+const { ReleasePointerNotFoundError } = jest.requireActual<typeof import('@serverlessinbox/artifact-registry')>(
+  '@serverlessinbox/artifact-registry',
+);
 
 describe('ReleaseArtifacts', () => {
   const registryS3                                         = fakeUpdaterClients().registryS3;
@@ -57,10 +60,34 @@ describe('ReleaseArtifacts', () => {
       expect(stale?.deployed.version).toBe('1.2.3');
     });
 
-    it('returns null when the track has no release pointer', async () => {
-      readReleasePointer.mockResolvedValue(null);
+    it('returns null, and logs at info, when a non-stable release line has no pointer yet', async () => {
+      readReleasePointer.mockRejectedValue(new ReleasePointerNotFoundError('s3://mailbox-artifacts/key'));
+      const logger           = new LoggerBuffer();
+      const infoSpy          = jest.spyOn(logger, 'info');
+      const calendarReleases = new ReleaseArtifacts(registryS3, { ...testConfig, distTag: 'calendar' }, logger);
 
-      await expect(releases.findNewer(EU_WEST_1, packageName, DEPLOYED_VERSION)).resolves.toBeNull();
+      await expect(calendarReleases.findNewer(EU_WEST_1, packageName, DEPLOYED_VERSION)).resolves.toBeNull();
+
+      expect(infoSpy).toHaveBeenCalledWith('no pointer for release line', {
+        packageName,
+        distTag: 'calendar',
+        track:   'v1',
+      });
+    });
+
+    it('rejects with the missing-pointer error when the stable line has no pointer', async () => {
+      readReleasePointer.mockRejectedValue(new ReleasePointerNotFoundError('s3://mailbox-artifacts/key'));
+      const stableReleases = new ReleaseArtifacts(registryS3, { ...testConfig, distTag: 'stable' }, new LoggerBuffer());
+
+      await expect(stableReleases.findNewer(EU_WEST_1, packageName, DEPLOYED_VERSION))
+        .rejects.toBeInstanceOf(ReleasePointerNotFoundError);
+    });
+
+    it('rejects with any other error on a non-stable release line', async () => {
+      readReleasePointer.mockRejectedValue(new Error('boom'));
+      const calendarReleases = new ReleaseArtifacts(registryS3, { ...testConfig, distTag: 'calendar' }, new LoggerBuffer());
+
+      await expect(calendarReleases.findNewer(EU_WEST_1, packageName, DEPLOYED_VERSION)).rejects.toThrow('boom');
     });
 
     it.each([

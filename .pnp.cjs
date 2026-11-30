@@ -730,7 +730,7 @@ const RAW_RUNTIME_STATE =
     ],\
     [\
       "@serverlessinbox/artifact-registry",\
-      "npm:0.3.6"\
+      "npm:0.3.7"\
     ],\
     [\
       "@serverlessinbox/artifact-registry-cdk",\
@@ -3164,7 +3164,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./",\
         "packageDependencies": [\
           ["@jwpkg/gitversion", "npm:1.4.0-pack-order.3"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/artifact-registry-gitversion", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.4"],\
           ["@serverlessinbox/eslint-plugin-mail-server", "workspace:packages/eslint-plugin-mail-server"],\
@@ -5785,7 +5785,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
           ["@serverlessinbox/artifact-registry", "npm:0.3.4"],\
-          ["clipanion", "virtual:54684a8602ab84500d8d76adaa4f4c7048f7c73c2f498693d5abd385bcfe1d67a9eedc50317964aee732a6da1d28566fd1892dd02c37f0a864dce7d9f24dd1bd#npm:3.2.1"],\
+          ["clipanion", "virtual:ea3e3a3c3f7cf9290b30f88fe74f903f45137e396f4a352babba053c0857e261a0e7ef2d67cfd88ec802e5e4f1de105d0a1ea3f7b5fd5a8c959cdaee0029519a#npm:3.2.1"],\
           ["esbuild", "npm:0.27.1"],\
           ["fflate", "npm:0.8.3"],\
           ["semver", "npm:7.8.5"],\
@@ -5793,12 +5793,12 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:0.3.6", {\
-        "packageLocation": "../../../../../.yarn/berry/cache/@serverlessinbox-artifact-registry-npm-0.3.6-54684a8602-10c0.zip/node_modules/@serverlessinbox/artifact-registry/",\
+      ["npm:0.3.7", {\
+        "packageLocation": "../../../../../.yarn/berry/cache/@serverlessinbox-artifact-registry-npm-0.3.7-ea3e3a3c3f-10c0.zip/node_modules/@serverlessinbox/artifact-registry/",\
         "packageDependencies": [\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
-          ["clipanion", "virtual:54684a8602ab84500d8d76adaa4f4c7048f7c73c2f498693d5abd385bcfe1d67a9eedc50317964aee732a6da1d28566fd1892dd02c37f0a864dce7d9f24dd1bd#npm:3.2.1"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
+          ["clipanion", "virtual:ea3e3a3c3f7cf9290b30f88fe74f903f45137e396f4a352babba053c0857e261a0e7ef2d67cfd88ec802e5e4f1de105d0a1ea3f7b5fd5a8c959cdaee0029519a#npm:3.2.1"],\
           ["esbuild", "npm:0.27.1"],\
           ["fflate", "npm:0.8.3"],\
           ["semver", "npm:7.8.5"],\
@@ -5894,7 +5894,7 @@ const RAW_RUNTIME_STATE =
           ["@aws-sdk/client-route-53", "npm:3.1132.0"],\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
           ["@aws-sdk/client-sfn", "npm:3.1132.0"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/mail-server", "virtual:964d5eed898cce8021c7f31dac625a7f521c89c8ec9bdce94d8c6ad29c80cc6cda1f09a37a509c933d2f6f5932b95f06058d03a77e598207a32d551eaffba083#workspace:packages/mail-server"],\
           ["@serverlessinbox/mail-server-bundler", "virtual:ac16119b0a26ad90f55972b64259166c5852ea22f91524a6d24fb362428d4072d510a18214fe4c170c337f14d4e540cd10b44c8209ad4be8c77f5de238907f7f#workspace:packages/mail-server-bundler"],\
@@ -5949,7 +5949,7 @@ const RAW_RUNTIME_STATE =
           ["@aws-sdk/client-route-53", "npm:3.1132.0"],\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
           ["@aws-sdk/client-sfn", "npm:3.1132.0"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/mail-server", "workspace:packages/mail-server"],\
           ["@serverlessinbox/mail-server-bundler", "virtual:ac16119b0a26ad90f55972b64259166c5852ea22f91524a6d24fb362428d4072d510a18214fe4c170c337f14d4e540cd10b44c8209ad4be8c77f5de238907f7f#workspace:packages/mail-server-bundler"],\
@@ -6071,7 +6071,7 @@ const RAW_RUNTIME_STATE =
           ["@aws-sdk/client-route-53", "npm:3.1132.0"],\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
           ["@aws-sdk/client-sfn", "npm:3.1132.0"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/mail-server-bundler", "virtual:ac16119b0a26ad90f55972b64259166c5852ea22f91524a6d24fb362428d4072d510a18214fe4c170c337f14d4e540cd10b44c8209ad4be8c77f5de238907f7f#workspace:packages/mail-server-bundler"],\
           ["@serverlessinbox/mail-server-cdk-shared", "workspace:packages/mail-server-cdk-shared"],\
@@ -6103,7 +6103,7 @@ const RAW_RUNTIME_STATE =
           ["@aws-sdk/client-lambda", "npm:3.1132.0"],\
           ["@aws-sdk/client-sqs", "npm:3.1132.0"],\
           ["@bufbuild/protobuf", "npm:2.10.2"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/mail-server", "virtual:964d5eed898cce8021c7f31dac625a7f521c89c8ec9bdce94d8c6ad29c80cc6cda1f09a37a509c933d2f6f5932b95f06058d03a77e598207a32d551eaffba083#workspace:packages/mail-server"],\
           ["@serverlessinbox/mail-server-addon-sdk", "virtual:964d5eed898cce8021c7f31dac625a7f521c89c8ec9bdce94d8c6ad29c80cc6cda1f09a37a509c933d2f6f5932b95f06058d03a77e598207a32d551eaffba083#workspace:packages/mail-server-addon-sdk"],\
@@ -8990,19 +8990,6 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:54684a8602ab84500d8d76adaa4f4c7048f7c73c2f498693d5abd385bcfe1d67a9eedc50317964aee732a6da1d28566fd1892dd02c37f0a864dce7d9f24dd1bd#npm:3.2.1", {\
-        "packageLocation": "./.yarn/__virtual__/clipanion-virtual-66cdb08426/6/.yarn/berry/cache/clipanion-npm-3.2.1-fc9187f56c-10c0.zip/node_modules/clipanion/",\
-        "packageDependencies": [\
-          ["@types/typanion", null],\
-          ["clipanion", "virtual:54684a8602ab84500d8d76adaa4f4c7048f7c73c2f498693d5abd385bcfe1d67a9eedc50317964aee732a6da1d28566fd1892dd02c37f0a864dce7d9f24dd1bd#npm:3.2.1"],\
-          ["typanion", "npm:3.14.0"]\
-        ],\
-        "packagePeers": [\
-          "@types/typanion",\
-          "typanion"\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["virtual:b80567f1f726ad28b5f69c2f4d583115762754ed5e643c8ffc700d555267034c078163b8acf27ac9e54b95573c3afeb591dde0dc0755beb1e2c159d60551a612#npm:4.0.0-rc.4", {\
         "packageLocation": "./.yarn/__virtual__/clipanion-virtual-4a3c099085/6/.yarn/berry/cache/clipanion-npm-4.0.0-rc.4-40deb7eb3b-10c0.zip/node_modules/clipanion/",\
         "packageDependencies": [\
@@ -9012,6 +8999,19 @@ const RAW_RUNTIME_STATE =
         ],\
         "packagePeers": [\
           "@types/typanion"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:ea3e3a3c3f7cf9290b30f88fe74f903f45137e396f4a352babba053c0857e261a0e7ef2d67cfd88ec802e5e4f1de105d0a1ea3f7b5fd5a8c959cdaee0029519a#npm:3.2.1", {\
+        "packageLocation": "./.yarn/__virtual__/clipanion-virtual-da15be539c/6/.yarn/berry/cache/clipanion-npm-3.2.1-fc9187f56c-10c0.zip/node_modules/clipanion/",\
+        "packageDependencies": [\
+          ["@types/typanion", null],\
+          ["clipanion", "virtual:ea3e3a3c3f7cf9290b30f88fe74f903f45137e396f4a352babba053c0857e261a0e7ef2d67cfd88ec802e5e4f1de105d0a1ea3f7b5fd5a8c959cdaee0029519a#npm:3.2.1"],\
+          ["typanion", "npm:3.14.0"]\
+        ],\
+        "packagePeers": [\
+          "@types/typanion",\
+          "typanion"\
         ],\
         "linkType": "HARD"\
       }]\
@@ -12010,7 +12010,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./",\
         "packageDependencies": [\
           ["@jwpkg/gitversion", "npm:1.4.0-pack-order.3"],\
-          ["@serverlessinbox/artifact-registry", "npm:0.3.6"],\
+          ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/artifact-registry-gitversion", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.4"],\
           ["@serverlessinbox/eslint-plugin-mail-server", "workspace:packages/eslint-plugin-mail-server"],\
@@ -20371,7 +20371,7 @@ function getPathForDisplay(p) {
   return npath.normalize(npath.fromPortablePath(p));
 }
 
-const [major, minor, patch] = process.versions.node.split(`.`).map((value) => parseInt(value, 10));
+const [major, minor] = process.versions.node.split(`.`).map((value) => parseInt(value, 10));
 const WATCH_MODE_MESSAGE_USES_ARRAYS = major > 19 || major === 19 && minor >= 2 || major === 18 && minor >= 13;
 
 function readPackageScope(checkPath) {

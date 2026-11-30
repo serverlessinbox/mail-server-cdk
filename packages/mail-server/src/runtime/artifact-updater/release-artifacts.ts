@@ -1,5 +1,12 @@
 import type { S3Client }                                                        from '@aws-sdk/client-s3';
-import { buildArtifactKey, deriveTrack, readReleasePointer }                    from '@serverlessinbox/artifact-registry';
+import {
+  buildArtifactKey,
+  DEFAULT_DIST_TAG,
+  deriveTrack,
+  readReleasePointer,
+  ReleasePointerNotFoundError,
+  type ReleasePointer,
+}                                                                               from '@serverlessinbox/artifact-registry';
 import type { LoggerBuffer, Region }                                            from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 import { gt as semverGt, parse as semverParse, type SemVer }                    from 'semver';
 
@@ -50,19 +57,11 @@ export class ReleaseArtifacts {
     packageName: ArtifactPackageName,
     deployedVersion: ArtifactVersion,
   ): Promise<StaleTarget | null> {
-    const { distTag, granularity, project, artifactBucketBase } = this.config;
-    const track                                                 = deriveTrack(deployedVersion, granularity);
+    const { distTag, granularity } = this.config;
+    const track                    = deriveTrack(deployedVersion, granularity);
 
-    const pointer = await readReleasePointer(
-      this.registryS3,
-      { bucketBase: artifactBucketBase, project },
-      packageName,
-      distTag,
-      region,
-      track,
-    );
-    if (!pointer) {
-      this.logger.debug('no pointer available', { packageName, distTag, track });
+    const pointer = await this.readPointerOrNone(region, packageName, distTag, track);
+    if (pointer === null) {
       return null;
     }
 
@@ -112,5 +111,38 @@ export class ReleaseArtifacts {
       project: this.config.project,
     });
     return { bucket: toArtifactBucketName(`${this.config.artifactBucketBase}-${region}`), key };
+  }
+
+  private async readPointerOrNone(
+    region: Region,
+    packageName: ArtifactPackageName,
+    distTag: string,
+    track: string,
+  ): Promise<ReleasePointer | null> {
+    try {
+      return await readReleasePointer(
+        this.registryS3,
+        { bucketBase: this.config.artifactBucketBase, project: this.config.project },
+        packageName,
+        distTag,
+        region,
+        track,
+      );
+    } catch (thrown) {
+      return this.pointerOrNone(thrown, distTag, packageName, track);
+    }
+  }
+
+  private pointerOrNone(
+    thrown: unknown,
+    distTag: string,
+    packageName: ArtifactPackageName,
+    track: string,
+  ): ReleasePointer | null {
+    if (thrown instanceof ReleasePointerNotFoundError && distTag !== DEFAULT_DIST_TAG) {
+      this.logger.info('no pointer for release line', { packageName, distTag, track });
+      return null;
+    }
+    throw thrown;
   }
 }
