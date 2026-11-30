@@ -250,7 +250,7 @@ describe('UiSection', () => {
 
     expect(enableUiContentUpdate).toHaveBeenCalledTimes(1);
     Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
-      PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Action: Match.arrayWith(['s3:PutObject']) })]) },
+      PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Action: 's3:PutObject' })]) },
       Roles:          [stack.resolve(role.roleName)],
     });
   });

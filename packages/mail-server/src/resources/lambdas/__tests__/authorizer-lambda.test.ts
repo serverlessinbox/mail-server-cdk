@@ -89,7 +89,7 @@ describe('AuthorizerLambda', () => {
     it('requests the token lookup grant and the audit queue send grant for itself', () => {
       const { lambda, patTable, auditEventsQueue } = withTokens();
 
-      expectGrantedOnceTo(patTable.grantPatLookup, lambda);
+      expectGrantedOnceTo(patTable.grantPatLookupAndRecordLastUsed, lambda);
       expectGrantedOnceTo(auditEventsQueue.grantSend, lambda);
     });
 

@@ -80,7 +80,7 @@ export class AuthorizerLambda extends GoLambda {
     props.configTable.grantRead(this);
 
     if (props.personalAccessTokens) {
-      props.personalAccessTokens.patTable.grantPatLookup(this);
+      props.personalAccessTokens.patTable.grantPatLookupAndRecordLastUsed(this);
       props.personalAccessTokens.auditEventsQueue.grantSend(this);
     }
   }

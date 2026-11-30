@@ -147,27 +147,18 @@ describe('UiBucket origins', () => {
 });
 
 describe('UiBucket.grantContentDeploy', () => {
-  it('writes and deletes only under content/ and config/, and lists only those prefixes', () => {
+  it('writes objects only under content/, with no delete, no config/ prefix and no listing', () => {
     const stack        = newStack();
     const bucket       = new UiBucket(stack, 'ui-admin');
     const bucketArn    = { 'Fn::GetAtt': [Match.anyValue(), 'Arn'] };
     const objectsUnder = (prefix: string) => ({ 'Fn::Join': ['', [bucketArn, `/${prefix}/*`]] });
-    const listUnder    = (prefix: string) => ({
-      Action:    's3:ListBucket',
-      Condition: { StringLike: { 's3:prefix': `${prefix}/*` } },
-      Effect:    'Allow',
-      Resource:  bucketArn,
-    });
 
     bucket.grantContentDeploy(new Role(stack, 'deployer', { assumedBy: new ServicePrincipal('lambda.amazonaws.com') }));
 
     Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
         Statement: [
-          { Action: ['s3:PutObject', 's3:DeleteObject'], Effect: 'Allow', Resource: objectsUnder('content') },
-          { Action: ['s3:PutObject', 's3:DeleteObject'], Effect: 'Allow', Resource: objectsUnder('config') },
-          listUnder('content'),
-          listUnder('config'),
+          { Action: 's3:PutObject', Effect: 'Allow', Resource: objectsUnder('content') },
         ],
       },
     });

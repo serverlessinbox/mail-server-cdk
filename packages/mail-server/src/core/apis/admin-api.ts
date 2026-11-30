@@ -15,6 +15,7 @@ import type { IIdentityProvisioner }                   from '../../resources/lam
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                     from '../../resources/queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                     from '../../resources/tables/auth-key-store-table';
+import type { IChangelogTable }                        from '../../resources/tables/data-changelog-table';
 import type { IPatTable }                              from '../../resources/tables/data-pat-table';
 import type { IDataTable }                             from '../../resources/tables/data-tables';
 import type { IMailLogTable }                          from '../../resources/tables/mail-log-table';
@@ -31,7 +32,7 @@ export interface AdminApiProps {
   readonly configTable:          IDataTable;
   readonly itemTable:            IDataTable;
   readonly auditLogTable:        IDataTable;
-  readonly changelogTable:       IDataTable;
+  readonly changelogTable:       IChangelogTable;
   readonly mailFeedbackTable:    IDataTable;
   readonly patTable:             IPatTable;
   readonly authKeyStoreTable:    IAuthKeyStoreTable;

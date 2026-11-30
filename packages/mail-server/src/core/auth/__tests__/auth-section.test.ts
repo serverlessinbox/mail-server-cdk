@@ -17,6 +17,7 @@ import { App, BootstraplessSynthesizer, CfnResource, TagManager } from 'aws-cdk-
 import { DataBlobStore }                                          from '../../../resources/buckets/data-blob-store';
 import { AuditEventsQueue }                                       from '../../../resources/queues/audit-events-queue';
 import { EmailSendingQueue }                                      from '../../../resources/queues/email-sending-queue';
+import { DataChangelogTable }                                     from '../../../resources/tables/data-changelog-table';
 import { DataTable }                                              from '../../../resources/tables/data-tables';
 import type { IOAuthUi }                                          from '../../ui/ui-section';
 import { AuthMethod }                                             from '../auth-method';
@@ -60,7 +61,7 @@ describe('AuthSection', () => {
       data: {
         configTable:      dataTable('config-table'),
         itemTable:        dataTable('item-table'),
-        changelogTable:   dataTable('changelog-table'),
+        changelogTable:   new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
         auditEventsQueue: new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } }),
         blobStore:        new DataBlobStore(new Bucket(stack, 'blob-store')),
       },
@@ -141,7 +142,7 @@ describe('AuthSection', () => {
     section.addBootstrap({
       email: { sesRuleSet: new ReceiptRuleSet(stack, 'ses-rule-set', {}) },
       ui:    {},
-      edge:  { dnsZone: { hostedZoneId: 'Z0TESTZONE', grantRecordManagement: jest.fn() } },
+      edge:  { dnsZone: { hostedZoneId: 'Z0TESTZONE', grantDkimRecordUpserts: jest.fn() } },
     });
 
     Template.fromStack(stack).hasResourceProperties('Custom::Bootstrap', { hostedZoneId: 'Z0TESTZONE' });

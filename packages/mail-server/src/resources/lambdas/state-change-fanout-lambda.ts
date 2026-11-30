@@ -1,11 +1,11 @@
 import type { IArtifactResolver }  from '@serverlessinbox/artifact-registry-cdk';
 import { GoLambda }                from '@serverlessinbox/mail-server-cdk-shared';
-import { PolicyStatement }         from 'aws-cdk-lib/aws-iam';
 import { Duration }                from 'aws-cdk-lib';
 import { Construct }               from 'constructs';
 
 import type { IStateChangeFanout } from '../../contracts/state-change-fanout';
 import type { IWebSocketPushApi }  from '../../contracts/websocket-push';
+import type { IItemTable }         from '../tables/data-item-table';
 import type { IPatTable }          from '../tables/data-pat-table';
 import type { IDataTable }         from '../tables/data-tables';
 import { IWebSocketTable }         from '../tables/websocket-table';
@@ -18,7 +18,7 @@ export interface StateChangeFanoutLambdaProps {
   readonly connectionsTable: IWebSocketTable;
   readonly webSocketPushApi: IWebSocketPushApi;
   readonly configTable:      IDataTable;
-  readonly itemTable:        IDataTable;
+  readonly itemTable:        IItemTable;
   readonly patTable:         IPatTable;
   readonly artifactResolver: IArtifactResolver;
 }
@@ -48,15 +48,7 @@ export class StateChangeFanoutLambda extends GoLambda implements IStateChangeFan
 
     props.configTable.grantRead(this);
     props.itemTable.grantRead(this);
-    this.addToRolePolicy(
-      new PolicyStatement({
-        actions:    ['dynamodb:UpdateItem', 'dynamodb:DeleteItem'],
-        resources:  [props.itemTable.tableArn],
-        conditions: {
-          'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['TENANT#*#PUSH_SUB_OWNER#*', 'TENANT#*#PUSH_TENANT_COUNT'] },
-        },
-      }),
-    );
+    props.itemTable.grantPushSubscriptionPrune(this);
 
     props.patTable.grantPatOwnerRead(this);
   }

@@ -7,6 +7,7 @@ import { Construct }                                   from 'constructs';
 import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import type { IAuthKeyStoreTable }                     from '../tables/auth-key-store-table';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
 import type { IDataTable }                             from '../tables/data-tables';
 
 /** The mail-import runner's physical name, and the grant that allows invoking it. */
@@ -23,7 +24,7 @@ export interface MailImportRunnerLambdaProps {
   readonly artifactResolver:  IArtifactResolver;
   readonly itemTable:         IDataTable;
   readonly configTable:       IDataTable;
-  readonly changelogTable:    IDataTable;
+  readonly changelogTable:    IChangelogTable;
   readonly blobStore:         IDataBlobStore;
   readonly authKeyStoreTable: IAuthKeyStoreTable;
 }
@@ -55,7 +56,7 @@ export class MailImportRunnerLambda extends GoLambda implements IMailImportRunne
 
     props.itemTable.grantReadWrite(this);
     props.configTable.grantRead(this);
-    props.changelogTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
     props.blobStore.grantEmailBlobWrite(this);
     props.authKeyStoreTable.grantReadConnectionPrivateKey(this);
     this.grantSelfInvoke();

@@ -23,13 +23,16 @@ export interface IDataTable {
    * Grants `grantee` read-only access to the table and its indexes: `dynamodb:GetItem`,
    * `dynamodb:BatchGetItem`, and `dynamodb:Query`. Does not include `Scan` or PartiQL
    * (`ExecuteStatement`) — nothing in this codebase needs either, so neither is granted.
+   * The config table's handle (`IConfigTable`, implemented by `DataConfigTable`) omits
+   * `dynamodb:BatchGetItem`; its grant carries `GetItem` and `Query` only.
    */
   grantRead(grantee: IGrantable): void;
 
   /**
    * Grants `grantee` the {@link grantRead} actions plus write access: `dynamodb:PutItem`,
    * `dynamodb:UpdateItem`, and `dynamodb:DeleteItem`. Use this only when the grantee genuinely
-   * mutates the table — prefer {@link grantRead} for anything that only reads.
+   * mutates the table — prefer {@link grantRead} for anything that only reads. As with
+   * {@link grantRead}, the config table's handle (`IConfigTable`) omits `dynamodb:BatchGetItem`.
    */
   grantReadWrite(grantee: IGrantable): void;
 

@@ -8,7 +8,7 @@ import { Template }                   from 'aws-cdk-lib/assertions';
 import { AttributeType, Table }       from 'aws-cdk-lib/aws-dynamodb';
 
 import { newDeployerTestStack }       from '../../../__tests__/deployer-test-helpers';
-import { DataTable }                  from '../../../resources/tables/data-tables';
+import { DataAuditLogTable }          from '../../../resources/tables/data-audit-log-table';
 import { AuditWriting }               from '../audit-writing';
 
 interface SynthesizedWriting {
@@ -20,7 +20,7 @@ const AWS_MANAGED: QueueEncryptionChoice = { kind: 'aws-managed' };
 
 function synthWriting(queueEncryption: QueueEncryptionChoice): SynthesizedWriting {
   const { stack, artifactResolver } = newDeployerTestStack();
-  const auditLogTable               = new DataTable(new Table(stack, 'audit-log-source', {
+  const auditLogTable               = new DataAuditLogTable(new Table(stack, 'audit-log-source', {
     partitionKey: { name: 'pk', type: AttributeType.STRING },
   }));
   new AuditWriting(stack, 'audit-writing', { auditLogTable, artifactResolver, queueEncryption });

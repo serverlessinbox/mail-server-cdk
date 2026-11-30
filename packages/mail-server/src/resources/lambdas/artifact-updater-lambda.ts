@@ -82,12 +82,16 @@ export class ArtifactUpdaterLambda extends TypeScriptLambda {
     );
   }
 
+  /** Functions in the deployment region and in us-east-1, where edge functions live. */
   private grantLambdaManagementAccess(rootStack: RootStack): void {
     for (const conditions of rootStackResourceTagConditions(rootStack)) {
       this.addToRolePolicy(
         new PolicyStatement({
-          actions:   ['lambda:GetFunction', 'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:InvokeFunction'],
-          resources: [ArtifactUpdaterLambda.anyFunctionArn],
+          actions:   ['lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:InvokeFunction'],
+          resources: [
+            `arn:${Aws.PARTITION}:lambda:${Aws.REGION}:${Aws.ACCOUNT_ID}:function:*`,
+            `arn:${Aws.PARTITION}:lambda:us-east-1:${Aws.ACCOUNT_ID}:function:*`,
+          ],
           conditions,
         }),
       );

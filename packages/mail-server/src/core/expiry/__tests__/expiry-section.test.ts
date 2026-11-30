@@ -18,6 +18,7 @@ import { resourcesOfType }                            from '../../../__tests__/i
 import { fakeDataBlobStore, fakePatTable, fakeQueue } from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
 import { MailImportRunnerLambda }                     from '../../../resources/lambdas/mail-import-runner-lambda';
 import { AuthKeyStoreTable }                          from '../../../resources/tables/auth-key-store-table';
+import { DataChangelogTable }                         from '../../../resources/tables/data-changelog-table';
 import { DataTable }                                  from '../../../resources/tables/data-tables';
 import { ExpirySection }                              from '../expiry-section';
 
@@ -65,7 +66,10 @@ function arrangeSection(): { stack: cdk.Stack; section: ExpirySection; configTab
       itemTable: dataTable(stack, 'item-table'),
       patTable:  fakePatTable('pat-table'),
       configTable,
-      changelogTable:   dataTable(stack, 'changelog-table'),
+      changelogTable: new DataChangelogTable(new Table(stack, 'changelog-table', {
+        partitionKey: { name: 'pk', type: AttributeType.STRING },
+        sortKey:      { name: 'sk', type: AttributeType.STRING },
+      })),
       blobStore:        fakeDataBlobStore('blob-store'),
       auditEventsQueue: fakeQueue('audit-events'),
     },
@@ -140,10 +144,13 @@ describe('ExpirySection', () => {
   it('keeps the import runner event age inside the stale-job window', () => {
     const { stack } = arrangeSection();
     new MailImportRunnerLambda(stack, 'import-runner', {
-      artifactResolver:  resolverFor(stack),
-      itemTable:         dataTable(stack, 'import-item-table'),
-      configTable:       dataTable(stack, 'import-config-table'),
-      changelogTable:    dataTable(stack, 'import-changelog-table'),
+      artifactResolver: resolverFor(stack),
+      itemTable:        dataTable(stack, 'import-item-table'),
+      configTable:      dataTable(stack, 'import-config-table'),
+      changelogTable:   new DataChangelogTable(new Table(stack, 'import-changelog-table', {
+        partitionKey: { name: 'pk', type: AttributeType.STRING },
+        sortKey:      { name: 'sk', type: AttributeType.STRING },
+      })),
       blobStore:         fakeDataBlobStore('import-blob-store'),
       authKeyStoreTable: new AuthKeyStoreTable(stack, 'import-auth-key-store'),
     });

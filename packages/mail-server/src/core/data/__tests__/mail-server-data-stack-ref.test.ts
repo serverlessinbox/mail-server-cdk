@@ -6,6 +6,12 @@
 import { Template }                                       from 'aws-cdk-lib/assertions';
 import { App, BootstraplessSynthesizer, Stack }           from 'aws-cdk-lib';
 
+import { DataAuditLogTable }                              from '../../../resources/tables/data-audit-log-table';
+import { DataChangelogTable }                             from '../../../resources/tables/data-changelog-table';
+import { DataConfigTable }                                from '../../../resources/tables/data-config-table';
+import { DataItemTable }                                  from '../../../resources/tables/data-item-table';
+import { DataMailFeedbackTable }                          from '../../../resources/tables/data-mail-feedback-table';
+import { DataPatTable }                                   from '../../../resources/tables/data-pat-table';
 import { DataStackRef, type MailServerDataStackRefProps } from '../mail-server-data-stack-ref';
 
 const PROPS: MailServerDataStackRefProps = {
@@ -34,6 +40,17 @@ describe('MailboxDataStackRef', () => {
     expect(stack.resolve(ref.auditLogTable.tableArn)).toBe(PROPS.auditLogTableArn);
     expect(stack.resolve(ref.mailFeedbackTable.tableArn)).toBe(PROPS.mailFeedbackTableArn);
     expect(stack.resolve(ref.patTable.tableArn)).toBe(PROPS.patTableArn);
+  });
+
+  it('wraps each table in the handle class for its kind', () => {
+    const { ref } = synthRef();
+
+    expect(ref.configTable).toBeInstanceOf(DataConfigTable);
+    expect(ref.itemTable).toBeInstanceOf(DataItemTable);
+    expect(ref.changelogTable).toBeInstanceOf(DataChangelogTable);
+    expect(ref.auditLogTable).toBeInstanceOf(DataAuditLogTable);
+    expect(ref.mailFeedbackTable).toBeInstanceOf(DataMailFeedbackTable);
+    expect(ref.patTable).toBeInstanceOf(DataPatTable);
   });
 
   it('exposes the blob store bucket raw and as the grant handle over that same bucket', () => {

@@ -1,28 +1,28 @@
 /// <reference types="jest" />
 
 /**
- * LicenseRefresherLambda: the environment it hands the Go handler, the read-write grant it requests
+ * LicenseRefresherLambda: the environment it hands the Go handler, the license refresh grant it requests
  * on the config table, the execute-api:Invoke statement it adds itself for the vendor license API,
  * and the two triggers it registers for itself: the daily schedule with the hour and minute it is
  * given, and the stack-deployed event. The statement the grant renders and the rule each trigger
  * renders are pinned by the table and the triggers, not here.
  */
 
-import { statementsForAction }                from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
-import { VENDOR_ACCOUNT_ID }                  from '@serverlessinbox/mail-server-cdk-shared';
-import { Template }                           from 'aws-cdk-lib/assertions';
+import { statementsForAction }                  from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
+import { VENDOR_ACCOUNT_ID }                    from '@serverlessinbox/mail-server-cdk-shared';
+import { Template }                             from 'aws-cdk-lib/assertions';
 
-import { LicenseRefreshSchedule }             from '../../events/license-refresh-schedule';
-import { LicenseRefresherLambda }             from '../license-refresher-lambda';
+import { LicenseRefreshSchedule }               from '../../events/license-refresh-schedule';
+import { LicenseRefresherLambda }               from '../license-refresher-lambda';
 
-import { expectGrantedOnceTo, fakeDataTable } from './lambda-wrapper-fakes';
-import { arrangeWrapperStack, onlyLambdaOf }  from './lambda-wrapper-helpers';
+import { expectGrantedOnceTo, fakeConfigTable } from './lambda-wrapper-fakes';
+import { arrangeWrapperStack, onlyLambdaOf }    from './lambda-wrapper-helpers';
 
 jest.mock('../../events/license-refresh-schedule');
 
 function synthesize() {
   const { stack, artifactResolver } = arrangeWrapperStack();
-  const configTable                 = fakeDataTable('config-table');
+  const configTable                 = fakeConfigTable('config-table');
   const lambda                      = new LicenseRefresherLambda(stack, 'license-refresher', {
     configTable,
     artifactResolver,
@@ -45,10 +45,10 @@ describe('LicenseRefresherLambda', () => {
     expect(synthesize().environment).toMatchObject({ CONFIG_TABLE_NAME: 'config-table', CORE_DOMAIN: 'example.com' });
   });
 
-  it('requests read-write on the config table for itself', () => {
+  it('requests the license refresh grant on the config table for itself', () => {
     const { lambda, configTable } = synthesize();
 
-    expectGrantedOnceTo(configTable.grantReadWrite, lambda);
+    expectGrantedOnceTo(configTable.grantLicenseRefresh, lambda);
   });
 
   it('scopes execute-api:Invoke to the refresh-license path of the vendor account', () => {

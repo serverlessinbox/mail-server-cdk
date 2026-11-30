@@ -95,12 +95,12 @@ describe('Bootstrap', () => {
     });
   });
 
-  it('sends the id of the hosted zone it is given, and the zone grants the bootstrap Lambda record management', () => {
-    const dnsZone: IDnsZone = { hostedZoneId: 'Z0TESTZONE', grantRecordManagement: jest.fn() };
+  it('sends the id of the hosted zone it is given, and the zone grants the bootstrap Lambda DKIM record upserts', () => {
+    const dnsZone: IDnsZone = { hostedZoneId: 'Z0TESTZONE', grantDkimRecordUpserts: jest.fn() };
     const bootstrap         = createBootstrap({ dnsZone });
 
     Template.fromStack(stack).hasResourceProperties('Custom::Bootstrap', { hostedZoneId: 'Z0TESTZONE' });
-    expect(dnsZone.grantRecordManagement).toHaveBeenCalledWith(bootstrap.handler);
+    expect(dnsZone.grantDkimRecordUpserts).toHaveBeenCalledWith(bootstrap.handler);
   });
 
   it('sends no hostedZoneId when it has no hosted zone', () => {

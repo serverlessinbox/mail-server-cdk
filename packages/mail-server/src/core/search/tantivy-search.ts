@@ -5,6 +5,7 @@ import { Construct }                                        from 'constructs';
 import type { IDataBlobStore }                              from '../../resources/buckets/data-blob-store';
 import { TantivyIndexerLambda, type ITantivyIndexer }       from '../../resources/lambdas/tantivy-indexer-lambda';
 import { TantivyIndexingScheduleDlq }                       from '../../resources/queues/tantivy-indexing-schedule-dlq';
+import type { IChangelogTable }                             from '../../resources/tables/data-changelog-table';
 import type { IDataTable }                                  from '../../resources/tables/data-tables';
 
 /** Props of {@link TantivySearch}: the stores the indexer reads and writes, and the code of its Lambda. */
@@ -12,7 +13,7 @@ export interface TantivySearchProps {
   readonly indexBucket:      IDataBlobStore;
   readonly itemTable:        IDataTable;
   readonly configTable:      IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly artifactResolver: IArtifactResolver;
 
   /** The encryption of the tantivy indexing schedule's dead-letter queue. */

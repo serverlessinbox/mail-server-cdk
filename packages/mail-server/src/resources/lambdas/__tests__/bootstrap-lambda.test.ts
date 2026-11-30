@@ -183,11 +183,11 @@ describe('BootstrapLambda', () => {
       });
     });
 
-    it('has the hosted zone it is given grant it record management', () => {
-      const dnsZone: IDnsZone = { hostedZoneId: 'Z0123456789', grantRecordManagement: jest.fn() };
+    it('has the hosted zone it is given grant it DKIM record upserts', () => {
+      const dnsZone: IDnsZone = { hostedZoneId: 'Z0123456789', grantDkimRecordUpserts: jest.fn() };
       const bootstrap         = newBootstrap({ dnsZone });
 
-      expect(dnsZone.grantRecordManagement).toHaveBeenCalledWith(bootstrap);
+      expect(dnsZone.grantDkimRecordUpserts).toHaveBeenCalledWith(bootstrap);
     });
 
     it('grants no Route53 access when no hosted zone is given', () => {

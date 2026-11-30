@@ -11,6 +11,7 @@ import { AdminApi }                                  from '../../core/apis/admin
 import { ApiGateway }                                from '../../core/apis/api-gateway';
 import type { IIdentityProvisioner }                 from '../../resources/lambdas/identity-provisioner-lambda';
 import { AuditEventsQueue }                          from '../../resources/queues/audit-events-queue';
+import { DataConfigTable }                           from '../../resources/tables/data-config-table';
 import { DataTable }                                 from '../../resources/tables/data-tables';
 
 /** The account and region a test stack is synthesized in. */
@@ -48,10 +49,19 @@ export function newArtifactResolver(stack: Stack, version = '1.0.0'): IArtifactR
 
 /** A data table with the partition and sort keys of the platform's data tables. */
 export function newDataTable(stack: Stack, id: string): DataTable {
-  return new DataTable(new Table(stack, id, {
+  return new DataTable(newPlatformTable(stack, id));
+}
+
+/** A config table with the partition and sort keys of the platform's data tables. */
+export function newConfigTable(stack: Stack, id: string): DataConfigTable {
+  return new DataConfigTable(newPlatformTable(stack, id));
+}
+
+function newPlatformTable(stack: Stack, id: string): Table {
+  return new Table(stack, id, {
     partitionKey: { name: 'pk', type: AttributeType.STRING },
     sortKey:      { name: 'sk', type: AttributeType.STRING },
-  }));
+  });
 }
 
 /** A Lambda function with inline code, for a test that needs a function and nothing about its code. */

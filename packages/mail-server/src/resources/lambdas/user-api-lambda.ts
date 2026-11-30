@@ -8,6 +8,7 @@ import type { ScopeMap }                               from '../../core/auth/jma
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }                      from '../queues/audit-events-queue';
 import type { IAuthKeyStoreTable }                     from '../tables/auth-key-store-table';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
 import type { IPatTable }                              from '../tables/data-pat-table';
 import type { IDataTable }                             from '../tables/data-tables';
 
@@ -26,7 +27,7 @@ export interface UserApiLambdaProps {
   readonly artifactResolver:  IArtifactResolver;
   readonly patTable:          IPatTable;
   readonly blobStore:         IDataBlobStore;
-  readonly changelogTable:    IDataTable;
+  readonly changelogTable:    IChangelogTable;
   /** System sender email address (e.g. noreply@example.com) that token notices are sent from. */
   readonly systemSenderAddress: string;
   /** The OAuth scope map; delivered to the Go handler in the OAUTH_HANDLER_CONFIG variable. */
@@ -68,7 +69,7 @@ export class UserApiLambda extends GoLambda implements IStateChangeSource {
     props.itemTable.grantConditionCheck(this);
     props.patTable.grantPatManage(this);
     props.blobStore.grantEmailBlobWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
   }
 
   public enableStateChangeFanout(stateChangeFanout: IStateChangeFanout): void {

@@ -6,13 +6,14 @@ import type { IStateChangeFanout, IStateChangeSource }      from '../../contract
 import type { IDataBlobStore }                              from '../../resources/buckets/data-blob-store';
 import { EmailSenderLambda }                                from '../../resources/lambdas/email-sender-lambda';
 import { EmailSendingQueue, type IEmailSendingQueue }       from '../../resources/queues/email-sending-queue';
+import type { IChangelogTable }                             from '../../resources/tables/data-changelog-table';
 import type { IDataTable }                                  from '../../resources/tables/data-tables';
 
 /** Props of {@link EmailSending}. */
 export interface EmailSendingProps {
   readonly configTable:      IDataTable;
   readonly itemTable:        IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly blobStore:        IDataBlobStore;
   readonly artifactResolver: IArtifactResolver;
   readonly sesConfigSetName: string;

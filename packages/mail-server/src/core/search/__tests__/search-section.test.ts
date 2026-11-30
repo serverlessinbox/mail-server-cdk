@@ -14,6 +14,7 @@ import type { Stack }                                  from 'aws-cdk-lib';
 import { newDeployerTestStack, TEST_ARTIFACT_VERSION } from '../../../__tests__/deployer-test-helpers';
 import { DataBlobStore }                               from '../../../resources/buckets/data-blob-store';
 import { TantivyIndexerLambda }                        from '../../../resources/lambdas/tantivy-indexer-lambda';
+import { DataChangelogTable }                          from '../../../resources/tables/data-changelog-table';
 import { DataTable }                                   from '../../../resources/tables/data-tables';
 import { SearchSection }                               from '../search-section';
 
@@ -30,7 +31,7 @@ function synthSection(stack: Stack): SearchSection {
     data: {
       configTable:    dataTable('config-table'),
       itemTable:      dataTable('item-table'),
-      changelogTable: dataTable('changelog-table'),
+      changelogTable: new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
       blobStore:      new DataBlobStore(new Bucket(stack, 'blob-store')),
     },
     queueEncryption: { kind: 'aws-managed' },

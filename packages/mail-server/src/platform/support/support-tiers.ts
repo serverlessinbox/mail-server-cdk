@@ -25,7 +25,6 @@ const SUPPORT_DIAG_ALLOWED_ACTIONS = [
   'logs:GetLogGroupFields',
   'logs:StartQuery',
   'logs:GetQueryResults',
-  'logs:StopQuery',
   'cloudwatch:GetMetricData',
   'cloudwatch:GetMetricStatistics',
   'cloudwatch:ListMetrics',
@@ -65,7 +64,6 @@ const SUPPORT_CONFIG_READ_ADDITIONAL_ALLOWED_ACTIONS = [
 export const ENUMERATION_AND_ACCOUNT_LEVEL_ACTIONS = [
   // Tier 1
   'logs:DescribeLogGroups',
-  'logs:StopQuery',
   'cloudwatch:GetMetricData',
   'cloudwatch:GetMetricStatistics',
   'cloudwatch:ListMetrics',

@@ -8,14 +8,16 @@ import type { IDataBlobStore }                                      from '../../
 import { SesEventProcessorLambda }                                  from '../../resources/lambdas/ses-event-processor-lambda';
 import type { IAuditEventsQueue }                                   from '../../resources/queues/audit-events-queue';
 import { SesEventDeadLetterQueue }                                  from '../../resources/queues/ses-event-dead-letter-queue';
+import type { IChangelogTable }                                     from '../../resources/tables/data-changelog-table';
+import type { IMailFeedbackTable }                                  from '../../resources/tables/data-mail-feedback-table';
 import type { IDataTable }                                          from '../../resources/tables/data-tables';
 import { SesEventTopic }                                            from '../../resources/topics/ses-event-topic';
 
 /** Props of {@link SesEventProcessing}. */
 export interface SesEventProcessingProps {
   readonly itemTable:         IDataTable;
-  readonly changelogTable:    IDataTable;
-  readonly mailFeedbackTable: IDataTable;
+  readonly changelogTable:    IChangelogTable;
+  readonly mailFeedbackTable: IMailFeedbackTable;
   readonly configTable:       IDataTable;
   readonly blobStore:         IDataBlobStore;
   readonly auditEventsQueue:  IAuditEventsQueue;

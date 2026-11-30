@@ -179,8 +179,8 @@ describe('SupportRolesInfra', () => {
       const configRead = actionsOf(roleWithPolicy(template, CONFIG_READ_POLICY).role);
 
       // Tripwire: a changed count means a tier gained or lost an action. Review it, do not just update the number.
-      expect(diag.size).toBe(16);
-      expect(configRead.size).toBe(42);
+      expect(diag.size).toBe(15);
+      expect(configRead.size).toBe(41);
       expect(diag.has('logs:GetLogEvents')).toBe(true);
       expect(diag.has('lambda:GetFunctionConfiguration')).toBe(false);
       expect(configRead.has('lambda:GetFunctionConfiguration')).toBe(true);
@@ -297,13 +297,13 @@ describe('SupportRolesInfra', () => {
       return { stack, infra, statements };
     }
 
-    it('grantTagWrites lets the grantee tag and untag only the hop role, with only the tier tag keys', () => {
+    it('grantTagWrites lets the grantee tag only the hop role, with only the tier tag keys', () => {
       const { stack, infra, statements } = grantTo((roles, grantee) => roles.grantTagWrites(grantee));
 
       expect(statements).toEqual([
         {
           Effect:    'Allow',
-          Action:    ['iam:TagRole', 'iam:UntagRole'],
+          Action:    'iam:TagRole',
           Resource:  templateValue(stack, infra.hopRoleArn),
           Condition: { 'ForAllValues:StringEquals': { 'aws:TagKeys': [DIAG_TAG_KEY, CONFIG_READ_TAG_KEY] } },
         },

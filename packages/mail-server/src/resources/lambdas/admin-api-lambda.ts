@@ -1,5 +1,5 @@
 import type { IArtifactResolver }                                               from '@serverlessinbox/artifact-registry-cdk';
-import { GoLambda, ServerlessInboxTagKeys, StackIdentity,
+import { GoLambda, PipelineLogGroup, ServerlessInboxTagKeys, StackIdentity,
   rootStackRequestTagConditions }                                               from '@serverlessinbox/mail-server-cdk-shared';
 import type { RootStack, VendorLink }                                           from '@serverlessinbox/mail-server-cdk-shared';
 import { PolicyStatement, Effect }                                              from 'aws-cdk-lib/aws-iam';
@@ -10,6 +10,7 @@ import type { IStateChangeFanout, IStateChangeSource }                          
 import type { IDataBlobStore }                                                  from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }                                               from '../queues/audit-events-queue';
 import type { IEmailSendingQueue }                                              from '../queues/email-sending-queue';
+import type { IChangelogTable }                                                 from '../tables/data-changelog-table';
 import type { IPatTable }                                                       from '../tables/data-pat-table';
 import type { IDataTable }                                                      from '../tables/data-tables';
 import type { IMailLogTable }                                                   from '../tables/mail-log-table';
@@ -24,7 +25,7 @@ export interface AdminApiLambdaProps {
   readonly configTable:       IDataTable;
   readonly itemTable:         IDataTable;
   readonly auditLogTable:     IDataTable;
-  readonly changelogTable:    IDataTable;
+  readonly changelogTable:    IChangelogTable;
   readonly mailFeedbackTable: IDataTable;
   readonly mailLogTable:      IMailLogTable;
   /** The personal access token table; the offboarding the admin API runs revokes the principal's tokens. */
@@ -79,6 +80,8 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
     });
 
     this.grantStatusAccess();
+    this.grantMetricAndQueryResultReads();
+    this.grantLogQueries();
     this.grantSesIdentityManagement();
     this.grantSesIdentityStackTagging(props.vendorLink.stackIdentityTagKey);
     this.grantSesSending(props.sesConfigSetName);
@@ -99,7 +102,8 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
 
     props.configTable.grantReadWrite(this);
     props.itemTable.grantReadWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.itemTable.grantBatchWrite(this);
+    props.changelogTable.grantRecordChanges(this);
     props.patTable.grantPatRevokeForPrincipal(this);
 
     props.auditEventsQueue.grantSend(this);
@@ -121,6 +125,19 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
       actions:   ['lambda:GetAccountSettings', 'sts:GetCallerIdentity'],
       resources: ['*'],
     }));
+  }
+
+  /** Lets the admin dashboard read its metrics and log query results. Both actions are granted on `*`. */
+  private grantMetricAndQueryResultReads(): void {
+    this.addToRolePolicy(new PolicyStatement({
+      actions:   ['cloudwatch:GetMetricData', 'logs:GetQueryResults'],
+      resources: ['*'],
+    }));
+  }
+
+  /** Lets the admin dashboard run log queries against the pipeline log groups of this stack. */
+  private grantLogQueries(): void {
+    PipelineLogGroup.grantQueryOnStack(this, this);
   }
 
   private grantSesIdentityManagement(): void {

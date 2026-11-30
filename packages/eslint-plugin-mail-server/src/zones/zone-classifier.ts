@@ -1,4 +1,4 @@
-import { contractResourcePaths, platformOnlyEventPaths, platformOnlyPaths,
+import { sharedResourcePaths, platformOnlyEventPaths, platformOnlyPaths,
   zoneMatrix }                                                                  from './mail-server-zones';
 import type { ImporterZone, TargetZone, Verdict }                               from './mail-server-zones';
 import { mailServerPackage, packageRoots }                                      from './package-roots';
@@ -73,8 +73,8 @@ export class ZoneClassifier {
     if (platformOnlyPaths.includes(rest)) {
       return 'platform-list';
     }
-    if (contractResourcePaths.includes(rest)) {
-      return 'contract-resource';
+    if (sharedResourcePaths.includes(rest)) {
+      return 'shared-resource';
     }
     if (rest.startsWith('resources/')) {
       return 'resources';

@@ -7,26 +7,26 @@
  * blob endpoint can read.
  */
 
-import type { IArtifactResolver }                     from '@serverlessinbox/artifact-registry-cdk';
-import { renderWithTokens, statementsForAction }      from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
-import { Match, Template }                            from 'aws-cdk-lib/assertions';
-import { Table }                                      from 'aws-cdk-lib/aws-dynamodb';
-import * as route53                                   from 'aws-cdk-lib/aws-route53';
-import type { Stack }                                 from 'aws-cdk-lib';
-import { Construct }                                  from 'constructs';
-import * as t                                         from 'typanion';
+import type { IArtifactResolver }                                       from '@serverlessinbox/artifact-registry-cdk';
+import { renderWithTokens, statementsForAction, statementsForResource } from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
+import { Match, Template }                                              from 'aws-cdk-lib/assertions';
+import { Table }                                                        from 'aws-cdk-lib/aws-dynamodb';
+import * as route53                                                     from 'aws-cdk-lib/aws-route53';
+import type { Stack }                                                   from 'aws-cdk-lib';
+import { Construct }                                                    from 'constructs';
+import * as t                                                           from 'typanion';
 
 import {
   TEST_ACCOUNT,
   newDeployerTestStack,
-}                                                     from '../../../__tests__/deployer-test-helpers';
-import { AuthKeyStoreTable, type IAuthKeyStoreTable } from '../../../resources/tables/auth-key-store-table';
-import { DataPatTable }                               from '../../../resources/tables/data-pat-table';
-import { DataTable }                                  from '../../../resources/tables/data-tables';
-import { MailServerDomains }                          from '../../domains/mail-server-domains';
-import { EdgeDeployer }                               from '../mail-server-edge-deployer';
-import type { MailServerEdgeDeployerProps }           from '../mail-server-edge-deployer';
-import type { MailServerEdgeStackParameters }         from '../mail-server-edge-stack';
+}                                                                       from '../../../__tests__/deployer-test-helpers';
+import { AuthKeyStoreTable, type IAuthKeyStoreTable }                   from '../../../resources/tables/auth-key-store-table';
+import { DataPatTable }                                                 from '../../../resources/tables/data-pat-table';
+import { DataTable }                                                    from '../../../resources/tables/data-tables';
+import { MailServerDomains }                                            from '../../domains/mail-server-domains';
+import { EdgeDeployer }                                                 from '../mail-server-edge-deployer';
+import type { MailServerEdgeDeployerProps }                             from '../mail-server-edge-deployer';
+import type { MailServerEdgeStackParameters }                           from '../mail-server-edge-stack';
 
 const DEPLOYER_RESOURCE_TYPE        = 'Custom::MailboxEdgeDeployer';
 const STACK_NAME_REF                = { Ref: 'AWS::StackName' };
@@ -41,9 +41,9 @@ const isDeployerResource = t.isPartial({
     stackName: t.isRecord(t.isTuple([t.isString(), t.isArray(t.isOneOf([t.isString(), t.isRecord(t.isString())]))])),
   }),
 });
-/** The replica log groups of the edge stack: `/aws/lambda/us-east-1.` then `<root stack>-edge-*`, in any region of this account. */
-const REPLICA_LOG_GROUP_ARN = {
-  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, ':log-group:/aws/lambda/us-east-1.', STACK_NAME_REF, '-edge-*']],
+/** The configured shared log group the deployer passes to the role: `logGroupName` of `synthDeployer`, in any region of this account. */
+const CONFIGURED_LOG_GROUP_ARN = {
+  'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':logs:*:', { Ref: 'AWS::AccountId' }, ':log-group:test-log-group']],
 };
 const ROOT_STACK_NAME = 'mystack';
 
@@ -296,12 +296,6 @@ describe('MailboxEdgeDeployer', () => {
         `${ROOT_STACK_NAME}-edgefoo-JmapBlobDownload0A1B-xyz`,
       ],
       [
-        'the replica log group',
-        (template) => renderResources(statementsForAction(template, 'logs:CreateLogGroup')[0].Resource).map((arn) => arn.split('log-group:')[1]),
-        `/aws/lambda/us-east-1.${ROOT_STACK_NAME}-${hashedSuffix}-JmapBlobDownload0A1B-xyz`,
-        `/aws/lambda/us-east-1.${ROOT_STACK_NAME}-edgefoo-JmapBlobDownload0A1B-xyz`,
-      ],
-      [
         'the resource group',
         (template) => renderResources(statementsForAction(template, 'resource-groups:DeleteGroup')[0].Resource).map((arn) => arn.split('group/')[1]),
         `${ROOT_STACK_NAME}-${hashedSuffix}-serverless-inbox`,
@@ -367,12 +361,17 @@ describe('MailboxEdgeDeployer', () => {
   });
 
   describe('JMAP blob download role', () => {
-    it('is created as the deployer’s child "jmap-blob-download-role" and scoped to the stack’s edge stack name', () => {
+    it('is created as the deployer’s child "jmap-blob-download-role"', () => {
       const { template } = synthDeployer();
 
       expect(Object.keys(template.findResources('AWS::IAM::Role'))).toContainEqual(expect.stringMatching(/^edgedeployerjmapblobdownloadrole[0-9A-F]{8}$/));
-      expect(statementsForAction(template, 'logs:CreateLogGroup')).toEqual([
-        { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: REPLICA_LOG_GROUP_ARN },
+    });
+
+    it('creates log groups in every region of the account for the configured log group it is given', () => {
+      const { template } = synthDeployer();
+
+      expect(statementsForResource(template, CONFIGURED_LOG_GROUP_ARN)).toEqual([
+        { Action: 'logs:CreateLogGroup', Effect: 'Allow', Resource: CONFIGURED_LOG_GROUP_ARN },
       ]);
     });
   });

@@ -7,6 +7,7 @@ import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/sta
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import { ExpirySweepSchedule }                         from '../events/expiry-sweep-schedule';
 import type { IAuditEventsQueue }                      from '../queues/audit-events-queue';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
 import type { IPatTable }                              from '../tables/data-pat-table';
 import type { IDataTable }                             from '../tables/data-tables';
 
@@ -16,7 +17,7 @@ export interface ExpirySweeperLambdaProps {
   readonly itemTable:        IDataTable;
   readonly patTable:         IPatTable;
   readonly configTable:      IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly blobStore:        IDataBlobStore;
   readonly auditEventsQueue: IAuditEventsQueue;
   /** System sender email address (e.g. noreply@example.com) that token expiry notices are sent from. */
@@ -56,7 +57,7 @@ export class ExpirySweeperLambda extends GoLambda implements IStateChangeSource 
     props.patTable.grantPatExpiryNotify(this);
     props.configTable.grantRead(this);
     props.blobStore.grantEmailBlobWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
     props.auditEventsQueue.grantSend(this);
 
     new ExpirySweepSchedule(this, 'sweep-schedule', { target: this, interval: props.sweepInterval });

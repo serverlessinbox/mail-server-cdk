@@ -3,11 +3,11 @@ import { ComponentDescription, StackHelpers } from '@serverlessinbox/mail-server
 import { Construct }                          from 'constructs';
 
 import { LicenseRefresherLambda }             from '../../resources/lambdas/license-refresher-lambda';
-import type { IDataTable }                    from '../../resources/tables/data-tables';
+import type { IConfigTable }                  from '../../resources/tables/data-config-table';
 
 /** Inputs of the license refresher Lambda. */
 export interface LicenseRefreshProps {
-  readonly configTable:      IDataTable;
+  readonly configTable:      IConfigTable;
   readonly artifactResolver: IArtifactResolver;
   readonly coreDomain:       string;
   /** AWS account IDs hosting the vendor service API, resolved by the caller. Scopes the execute-api:Invoke permission. */

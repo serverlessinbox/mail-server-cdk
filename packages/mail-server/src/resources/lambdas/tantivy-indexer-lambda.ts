@@ -7,6 +7,7 @@ import { Construct }              from 'constructs';
 
 import type { IDataBlobStore }    from '../buckets/data-blob-store';
 import { SearchIndexingSchedule } from '../events/search-indexing-schedule';
+import type { IChangelogTable }   from '../tables/data-changelog-table';
 import type { IDataTable }        from '../tables/data-tables';
 
 /** The search indexer's physical name, and the grant that allows invoking it to index one account. */
@@ -26,7 +27,7 @@ export interface TantivyIndexerLambdaProps {
   readonly indexBucket:         IDataBlobStore;
   readonly itemTable:           IDataTable;
   readonly configTable:         IDataTable;
-  readonly changelogTable:      IDataTable;
+  readonly changelogTable:      IChangelogTable;
   readonly artifactResolver:    IArtifactResolver;
   readonly indexingScheduleDlq: IQueue;
 }
@@ -52,7 +53,7 @@ export class TantivyIndexerLambda extends GoLambda implements ITantivyIndexer {
     props.indexBucket.grantEmailBlobRead(this);
     props.itemTable.grantRead(this);
     props.configTable.grantRead(this);
-    props.changelogTable.grantRead(this);
+    props.changelogTable.grantReadChanges(this);
 
     new SearchIndexingSchedule(this, 'indexing-schedule', { target: this, deadLetterQueue: props.indexingScheduleDlq });
   }

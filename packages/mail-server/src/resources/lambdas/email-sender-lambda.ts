@@ -8,6 +8,7 @@ import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/sta
 import type { IDataBlobStore }                         from '../buckets/data-blob-store';
 import { EmailSubmissionsQueueEvent }                  from '../events/email-submissions-queue-event';
 import type { IEmailSendingQueueConsumer }             from '../queues/email-sending-queue';
+import type { IChangelogTable }                        from '../tables/data-changelog-table';
 import type { IDataTable }                             from '../tables/data-tables';
 
 /**
@@ -17,7 +18,7 @@ import type { IDataTable }                             from '../tables/data-tabl
 export interface EmailSenderLambdaProps {
   readonly configTable:      IDataTable;
   readonly itemTable:        IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly blobStore:        IDataBlobStore;
   readonly sesConfigSetName: string;
   readonly submissionQueue:  IEmailSendingQueueConsumer;
@@ -47,7 +48,7 @@ export class EmailSenderLambda extends GoLambda implements IStateChangeSource {
 
     props.configTable.grantRead(this);
     props.itemTable.grantReadWrite(this);
-    props.changelogTable.grantReadWrite(this);
+    props.changelogTable.grantRecordChanges(this);
     props.blobStore.grantEmailBlobReadWriteDelete(this);
 
     this.grantSesSendRawEmail(props.sesConfigSetName);

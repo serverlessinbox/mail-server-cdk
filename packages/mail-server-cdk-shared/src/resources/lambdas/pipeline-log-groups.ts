@@ -1,3 +1,4 @@
+import { Grant, IGrantable }          from 'aws-cdk-lib/aws-iam';
 import * as logs                      from 'aws-cdk-lib/aws-logs';
 import { RetentionDays }              from 'aws-cdk-lib/aws-logs';
 import * as cdk                       from 'aws-cdk-lib';
@@ -79,6 +80,27 @@ export class PipelineLogGroup extends logs.LogGroup implements IPipelineLogGroup
       logGroupName:  PipelineLogGroup.logGroupNameFor(pipeline),
       retention:     PIPELINE_RETENTION[pipeline],
       removalPolicy: PIPELINE_REMOVAL_POLICY[pipeline],
+    });
+  }
+
+  /**
+   * Grants `grantee` `logs:StartQuery` on the pipeline log groups of the stack that `scope` belongs to.
+   * Every pipeline group name starts with `/serverlessinbox/<stackName>/`, so one statement covers them.
+   */
+  public static grantQueryOnStack(scope: Construct, grantee: IGrantable): void {
+    const groupPrefixArn = cdk.Stack.of(scope).formatArn({
+      service:      'logs',
+      resource:     'log-group',
+      resourceName: `/serverlessinbox/${Aws.STACK_NAME}/*`,
+      arnFormat:    cdk.ArnFormat.COLON_RESOURCE_NAME,
+      region:       Aws.REGION,
+      account:      Aws.ACCOUNT_ID,
+    });
+
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['logs:StartQuery'],
+      resourceArns: [groupPrefixArn, `${groupPrefixArn}:*`],
     });
   }
 

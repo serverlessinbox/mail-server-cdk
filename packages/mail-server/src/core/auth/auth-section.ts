@@ -12,6 +12,7 @@ import type { IIdentityProvisioner }                                   from '../
 import type { IAuditEventsQueue }                                      from '../../resources/queues/audit-events-queue';
 import type { IEmailSendingQueue }                                     from '../../resources/queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                                     from '../../resources/tables/auth-key-store-table';
+import type { IChangelogTable }                                        from '../../resources/tables/data-changelog-table';
 import type { DynamoTableEncryptionProps }                             from '../../resources/tables/data-table-props';
 import type { IDataTable }                                             from '../../resources/tables/data-tables';
 import type { IDnsZone }                                               from '../edge/dns-zone';
@@ -27,7 +28,7 @@ import { OAuthFlow }                                                   from './o
 export interface IAuthDataInputs {
   readonly configTable:      IDataTable;
   readonly itemTable:        IDataTable;
-  readonly changelogTable:   IDataTable;
+  readonly changelogTable:   IChangelogTable;
   readonly auditEventsQueue: IAuditEventsQueue;
   readonly blobStore:        IDataBlobStore;
 }

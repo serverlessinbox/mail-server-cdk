@@ -281,14 +281,31 @@ export class EdgeDeployerWorkerLambda extends DeployerWorkerLambda {
     );
   }
 
-  /** Route53 record writes for the certificate's DNS validation. GetChange ARNs are random ids and cannot be scoped further. */
+  /** Route53 record writes for the certificate's DNS validation: CNAME records under `_` names only. GetChange ARNs are random ids and cannot be scoped further. */
   private grantDnsValidationAccess(hostedZoneId: string): void {
     this.addToRolePolicy(
       new PolicyStatement({
-        actions: [
-          'route53:ChangeResourceRecordSets',
-          'route53:ListResourceRecordSets',
-        ],
+        actions:    ['route53:ChangeResourceRecordSets'],
+        resources:  [`arn:${Aws.PARTITION}:route53:::hostedzone/${hostedZoneId}`],
+        conditions: {
+          'ForAllValues:StringLike': {
+            'route53:ChangeResourceRecordSetsNormalizedRecordNames': ['_*'],
+          },
+          'ForAllValues:StringEquals': {
+            'route53:ChangeResourceRecordSetsRecordTypes': ['CNAME'],
+            'route53:ChangeResourceRecordSetsActions':     ['CREATE', 'UPSERT', 'DELETE'],
+          },
+          Null: {
+            'route53:ChangeResourceRecordSetsNormalizedRecordNames': false,
+            'route53:ChangeResourceRecordSetsRecordTypes':           false,
+            'route53:ChangeResourceRecordSetsActions':               false,
+          },
+        },
+      })
+    );
+    this.addToRolePolicy(
+      new PolicyStatement({
+        actions:   ['route53:ListResourceRecordSets'],
         resources: [`arn:${Aws.PARTITION}:route53:::hostedzone/${hostedZoneId}`],
       })
     );

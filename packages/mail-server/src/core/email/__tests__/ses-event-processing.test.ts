@@ -16,6 +16,8 @@ import { App, BootstraplessSynthesizer }                    from 'aws-cdk-lib';
 import type { IStateChangeFanout }                          from '../../../contracts/state-change-fanout';
 import { DataBlobStore }                                    from '../../../resources/buckets/data-blob-store';
 import { AuditEventsQueue }                                 from '../../../resources/queues/audit-events-queue';
+import { DataChangelogTable }                               from '../../../resources/tables/data-changelog-table';
+import { DataMailFeedbackTable }                            from '../../../resources/tables/data-mail-feedback-table';
 import { DataTable }                                        from '../../../resources/tables/data-tables';
 import { SesEventProcessing, type SesEventProcessingProps } from '../ses-event-processing';
 
@@ -38,8 +40,8 @@ function createProps(stack: cdk.Stack): SesEventProcessingProps {
 
   return {
     itemTable:         dataTable('item-table'),
-    changelogTable:    dataTable('changelog-table'),
-    mailFeedbackTable: dataTable('mail-feedback-table'),
+    changelogTable:    new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
+    mailFeedbackTable: new DataMailFeedbackTable(new Table(stack, 'mail-feedback-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
     configTable:       dataTable('config-table'),
     blobStore:         new DataBlobStore(new Bucket(stack, 'blob-store')),
     auditEventsQueue:  new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } }),

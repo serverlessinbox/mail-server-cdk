@@ -6,16 +6,17 @@
  * the dead-letter destination). The statement each grant renders is pinned by the resource that owns it.
  */
 
-import { Template }                                                         from 'aws-cdk-lib/assertions';
-import type { Grant, IGrantable }                                           from 'aws-cdk-lib/aws-iam';
+import { Template }                                                             from 'aws-cdk-lib/assertions';
+import type { Grant, IGrantable }                                               from 'aws-cdk-lib/aws-iam';
 
-import type { IStateChangeFanout }                                          from '../../../contracts/state-change-fanout';
-import type { ISesEventDeadLetterQueue }                                    from '../../queues/ses-event-dead-letter-queue';
-import type { ISesEventTopic }                                              from '../../topics/ses-event-topic';
-import { SesEventProcessorLambda }                                          from '../ses-event-processor-lambda';
+import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
+import type { ISesEventDeadLetterQueue }                                        from '../../queues/ses-event-dead-letter-queue';
+import type { ISesEventTopic }                                                  from '../../topics/ses-event-topic';
+import { SesEventProcessorLambda }                                              from '../ses-event-processor-lambda';
 
-import { expectGrantedOnceTo, fakeDataBlobStore, fakeDataTable, fakeQueue } from './lambda-wrapper-fakes';
-import { arrangeWrapperStack, onlyLambdaOf }                                from './lambda-wrapper-helpers';
+import { expectGrantedOnceTo, fakeChangelogTable, fakeDataBlobStore,
+  fakeDataTable, fakeMailFeedbackTable, fakeQueue }                             from './lambda-wrapper-fakes';
+import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
 const DEAD_LETTER_QUEUE_ARN = 'arn:fake:ses-event-dead-letter-queue';
 const TOPIC_ARN             = 'arn:fake:ses-notifications-topic';
@@ -23,8 +24,8 @@ const TOPIC_ARN             = 'arn:fake:ses-notifications-topic';
 function synthesize() {
   const { stack, artifactResolver }               = arrangeWrapperStack();
   const itemTable                                 = fakeDataTable('item-table');
-  const changelogTable                            = fakeDataTable('changelog-table');
-  const mailFeedbackTable                         = fakeDataTable('mail-feedback-table');
+  const changelogTable                            = fakeChangelogTable('changelog-table');
+  const mailFeedbackTable                         = fakeMailFeedbackTable('mail-feedback-table');
   const configTable                               = fakeDataTable('config-table');
   const blobStore                                 = fakeDataBlobStore('blob-store');
   const auditEventsQueue                          = fakeQueue('audit-events');
@@ -61,13 +62,23 @@ describe('SesEventProcessorLambda', () => {
     });
   });
 
-  it('requests read-write on the item, changelog, mail-feedback and config tables for itself', () => {
-    const { lambda, itemTable, changelogTable, mailFeedbackTable, configTable } = synthesize();
+  it('requests read-write on the item and config tables for itself', () => {
+    const { lambda, itemTable, configTable } = synthesize();
 
     expectGrantedOnceTo(itemTable.grantReadWrite, lambda);
-    expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
-    expectGrantedOnceTo(mailFeedbackTable.grantReadWrite, lambda);
     expectGrantedOnceTo(configTable.grantReadWrite, lambda);
+  });
+
+  it('requests the change-recording grant on the changelog table for itself', () => {
+    const { lambda, changelogTable } = synthesize();
+
+    expectGrantedOnceTo(changelogTable.grantRecordChanges, lambda);
+  });
+
+  it('requests the feedback-recording grant on the mail-feedback table for itself', () => {
+    const { lambda, mailFeedbackTable } = synthesize();
+
+    expectGrantedOnceTo(mailFeedbackTable.grantRecordFeedback, lambda);
   });
 
   it('requests email-blob write on the blob store for itself', () => {

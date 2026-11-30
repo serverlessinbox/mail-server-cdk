@@ -4,11 +4,11 @@ import { Construct }                                        from 'constructs';
 
 import { AuditWriterLambda }                                from '../../resources/lambdas/audit-writer-lambda';
 import { AuditEventsQueue, type IAuditEventsQueue }         from '../../resources/queues/audit-events-queue';
-import type { IDataTable }                                  from '../../resources/tables/data-tables';
+import type { IAuditLogTable }                              from '../../resources/tables/data-audit-log-table';
 
 /** Props of {@link AuditWriting}: the table the audit events end up in and the code of the writer. */
 export interface AuditWritingProps {
-  readonly auditLogTable:    IDataTable;
+  readonly auditLogTable:    IAuditLogTable;
   readonly artifactResolver: IArtifactResolver;
 
   /** The encryption of the audit-events queue. */

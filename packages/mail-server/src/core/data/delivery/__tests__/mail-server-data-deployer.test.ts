@@ -153,7 +153,7 @@ describe('MailboxDataDeployer', () => {
     });
 
     it('points the token table handle at the ARN the override resolver answers with', () => {
-      const { template } = synthDeployer({}, (deployer, grantee) => deployer.patTable.grantPatLookup(grantee));
+      const { template } = synthDeployer({}, (deployer, grantee) => deployer.patTable.grantPatLookupAndRecordLastUsed(grantee));
 
       const [statement] = statementsForAction(template, 'dynamodb:GetItem');
       expect(resourcesOf(statement)[0]).toEqual({ 'Fn::GetAtt': [logicalIdOf(template, RESOLVER_RESOURCE_TYPE), 'patTableArn'] });

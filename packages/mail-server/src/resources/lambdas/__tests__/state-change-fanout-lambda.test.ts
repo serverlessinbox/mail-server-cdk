@@ -15,11 +15,13 @@ import * as iam                                                                 
 
 import type { IWebSocketPushApi }                                               from '../../../contracts/websocket-push';
 import { defaultCfnResource }                                                   from '../../../utils/cfn-resource';
+import { DataItemTable }                                                        from '../../tables/data-item-table';
 import { DataPatTable }                                                         from '../../tables/data-pat-table';
 import { DataTable }                                                            from '../../tables/data-tables';
 import { StateChangeFanoutLambda }                                              from '../state-change-fanout-lambda';
 
-import { expectGrantedOnceTo, fakeDataTable, fakePatTable, fakeWebSocketTable } from './lambda-wrapper-fakes';
+import { expectGrantedOnceTo, fakeDataTable, fakeItemTable, fakePatTable,
+  fakeWebSocketTable }                                                          from './lambda-wrapper-fakes';
 import type { GrantSpy }                                                        from './lambda-wrapper-fakes';
 import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
@@ -29,7 +31,7 @@ function synthesize() {
   const { stack, artifactResolver }         = arrangeWrapperStack();
   const connectionsTable                    = fakeWebSocketTable('connections-table');
   const configTable                         = fakeDataTable('config-table');
-  const itemTable                           = fakeDataTable('item-table');
+  const itemTable                           = fakeItemTable('item-table');
   const patTable                            = fakePatTable('pat-table');
   const grantManageConnections              = jest.fn<void, Parameters<GrantSpy>>();
   const webSocketPushApi: IWebSocketPushApi = { managementEndpoint: FAKE_MANAGEMENT_ENDPOINT, grantManageConnections };
@@ -56,7 +58,7 @@ function synthesizeWithRealTables() {
     connectionsTable: fakeWebSocketTable('connections-table'),
     webSocketPushApi,
     configTable: new DataTable(keyedTable('config-table')),
-    itemTable:   new DataTable(itemTableResource),
+    itemTable:   new DataItemTable(itemTableResource),
     patTable:    new DataPatTable(patTableResource),
     artifactResolver,
   });
@@ -164,7 +166,7 @@ describe('StateChangeFanoutLambda.grantInvoke', () => {
       connectionsTable: fakeWebSocketTable('connections-table'),
       webSocketPushApi: { managementEndpoint: FAKE_MANAGEMENT_ENDPOINT, grantManageConnections: jest.fn() },
       configTable:      fakeDataTable('config-table'),
-      itemTable:        fakeDataTable('item-table'),
+      itemTable:        fakeItemTable('item-table'),
       patTable:         fakePatTable('pat-table'),
       artifactResolver,
     });

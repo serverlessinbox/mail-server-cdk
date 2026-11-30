@@ -26,7 +26,7 @@ const targetFiles: Record<TargetZone, string> = {
   platform:              'packages/mail-server/src/platform/g4-platform.ts',
   'platform-list':       'packages/mail-server/src/resources/lambdas/support-api-lambda.ts',
   'platform-list-event': 'packages/mail-server/src/resources/events/stack-failed-event.ts',
-  'contract-resource':   'packages/mail-server/src/resources/tables/data-tables.ts',
+  'shared-resource':     'packages/mail-server/src/resources/tables/data-tables.ts',
   resources:             'packages/mail-server/src/resources/tables/g4-other-table.ts',
   contracts:             'packages/mail-server/src/contracts/auth-names.ts',
   'utils-runtime':       'packages/mail-server/src/utils/g4-util.ts',

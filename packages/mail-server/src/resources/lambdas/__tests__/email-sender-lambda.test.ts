@@ -8,15 +8,16 @@
  * for SendRawEmail. The statement each requested grant renders is pinned by the resource that owns it.
  */
 
-import { statementsForAction }                                              from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
-import { Template }                                                         from 'aws-cdk-lib/assertions';
+import { statementsForAction }                                                  from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
+import { Template }                                                             from 'aws-cdk-lib/assertions';
 
-import type { IStateChangeFanout }                                          from '../../../contracts/state-change-fanout';
-import { EmailSubmissionsQueueEvent }                                       from '../../events/email-submissions-queue-event';
-import { EmailSenderLambda }                                                from '../email-sender-lambda';
+import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
+import { EmailSubmissionsQueueEvent }                                           from '../../events/email-submissions-queue-event';
+import { EmailSenderLambda }                                                    from '../email-sender-lambda';
 
-import { expectGrantedOnceTo, fakeDataBlobStore, fakeDataTable, fakeQueue } from './lambda-wrapper-fakes';
-import { arrangeWrapperStack, onlyLambdaOf }                                from './lambda-wrapper-helpers';
+import { expectGrantedOnceTo, fakeChangelogTable, fakeDataBlobStore,
+  fakeDataTable, fakeQueue }                                                    from './lambda-wrapper-fakes';
+import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
 jest.mock('../../events/email-submissions-queue-event');
 
@@ -24,7 +25,7 @@ function synthesize() {
   const { stack, artifactResolver } = arrangeWrapperStack();
   const configTable                 = fakeDataTable('config-table');
   const itemTable                   = fakeDataTable('item-table');
-  const changelogTable              = fakeDataTable('changelog-table');
+  const changelogTable              = fakeChangelogTable('changelog-table');
   const blobStore                   = fakeDataBlobStore('blob-store');
   const submissionQueue             = fakeQueue('email-submissions');
   const lambda                      = new EmailSenderLambda(stack, 'email-sender', {
@@ -57,12 +58,17 @@ describe('EmailSenderLambda', () => {
     });
   });
 
-  it('requests read on the config table and read-write on the item and changelog tables for itself', () => {
-    const { lambda, configTable, itemTable, changelogTable } = synthesize();
+  it('requests read on the config table and read-write on the item table for itself', () => {
+    const { lambda, configTable, itemTable } = synthesize();
 
     expectGrantedOnceTo(configTable.grantRead, lambda);
     expectGrantedOnceTo(itemTable.grantReadWrite, lambda);
-    expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
+  });
+
+  it('requests the change-recording grant on the changelog table for itself', () => {
+    const { lambda, changelogTable } = synthesize();
+
+    expectGrantedOnceTo(changelogTable.grantRecordChanges, lambda);
   });
 
   it('requests email-blob read, write and delete on the blob store for itself', () => {

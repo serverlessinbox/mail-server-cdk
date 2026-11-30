@@ -163,10 +163,13 @@ describe('ArtifactUpdaterLambda', () => {
 
     const expectedStatements: Array<[string, PolicyStatementJson]> = [
       ['tag discovery, unscoped', { Action: 'tag:GetResources', Effect: 'Allow', Resource: '*' }],
-      ...ownedStatements('function management in the root stack', {
-        Action:   ['lambda:GetFunction', 'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:InvokeFunction'],
+      ...ownedStatements('function management in the deployment region and us-east-1', {
+        Action:   ['lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:InvokeFunction'],
         Effect:   'Allow',
-        Resource: accountArn('lambda:*:', ':function:*'),
+        Resource: [
+          { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':lambda:', { Ref: 'AWS::Region' }, ':', { Ref: 'AWS::AccountId' }, ':function:*']] },
+          accountArn('lambda:us-east-1:', ':function:*'),
+        ],
       }),
       ...ownedStatements(
         'function tagging limited to the artifact-version key',

@@ -15,6 +15,7 @@ import { App, BootstraplessSynthesizer }        from 'aws-cdk-lib';
 
 import type { IStateChangeFanout }              from '../../../contracts/state-change-fanout';
 import { DataBlobStore }                        from '../../../resources/buckets/data-blob-store';
+import { DataChangelogTable }                   from '../../../resources/tables/data-changelog-table';
 import { DataTable }                            from '../../../resources/tables/data-tables';
 import { EmailSending, type EmailSendingProps } from '../email-sending';
 
@@ -40,7 +41,7 @@ function createProps(stack: cdk.Stack, queueEncryption: QueueEncryptionChoice): 
   return {
     configTable:    dataTable('config-table'),
     itemTable:      dataTable('item-table'),
-    changelogTable: dataTable('changelog-table'),
+    changelogTable: new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
     blobStore:      new DataBlobStore(new Bucket(stack, 'blob-store')),
     artifactResolver,
     sesConfigSetName: 'test-config-set',

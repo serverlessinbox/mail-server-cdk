@@ -15,6 +15,7 @@ import { Bucket }                            from 'aws-cdk-lib/aws-s3';
 import { Queue }                             from 'aws-cdk-lib/aws-sqs';
 
 import { DataBlobStore }                     from '../../buckets/data-blob-store';
+import { DataChangelogTable }                from '../../tables/data-changelog-table';
 import { DataTable }                         from '../../tables/data-tables';
 import { TantivyIndexerLambda }              from '../tantivy-indexer-lambda';
 
@@ -29,7 +30,7 @@ function synthesizeTemplate(): Template {
     indexBucket:    new DataBlobStore(new Bucket(stack, 'index-bucket')),
     itemTable:      dataTable('item-table'),
     configTable:    dataTable('config-table'),
-    changelogTable: dataTable('changelog-table'),
+    changelogTable: new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
     artifactResolver,
     indexingScheduleDlq: new Queue(stack, 'indexing-schedule-dlq'),
   });

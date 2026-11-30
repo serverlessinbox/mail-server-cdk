@@ -1,11 +1,14 @@
-import { ITable, Table }                 from 'aws-cdk-lib/aws-dynamodb';
-import { IBucket, Bucket }               from 'aws-cdk-lib/aws-s3';
-import { Construct }                     from 'constructs';
+import { ITable, Table }                             from 'aws-cdk-lib/aws-dynamodb';
+import { IBucket, Bucket }                           from 'aws-cdk-lib/aws-s3';
+import { Construct }                                 from 'constructs';
 
-import { DataBlobStore, IDataBlobStore } from '../../resources/buckets/data-blob-store';
-import { DataConfigTable, IConfigTable } from '../../resources/tables/data-config-table';
-import { DataPatTable, IPatTable }       from '../../resources/tables/data-pat-table';
-import { DataTable, IDataTable }         from '../../resources/tables/data-tables';
+import { DataBlobStore, IDataBlobStore }             from '../../resources/buckets/data-blob-store';
+import { DataAuditLogTable, IAuditLogTable }         from '../../resources/tables/data-audit-log-table';
+import { DataChangelogTable, IChangelogTable }       from '../../resources/tables/data-changelog-table';
+import { DataConfigTable, IConfigTable }             from '../../resources/tables/data-config-table';
+import { DataItemTable, IItemTable }                 from '../../resources/tables/data-item-table';
+import { DataMailFeedbackTable, IMailFeedbackTable } from '../../resources/tables/data-mail-feedback-table';
+import { DataPatTable, IPatTable }                   from '../../resources/tables/data-pat-table';
 
 /**
  * Keys identifying each of the data sub-stack's DynamoDB tables. Drives the mapped type below so
@@ -23,18 +26,18 @@ export type MailServerDataStackRefProps =
  * Cross-stack reference to the DynamoDB tables and S3 bucket owned by the data sub-stack, resolved
  * from their ARNs (via `DataOverrideResolver`, either the sub-stack's real outputs or an
  * operator-supplied override). Internal only (not reachable from `src/index.ts`) — every table is
- * imported once as a CDK `ITable` and wrapped in `IDataTable`, except the token table, wrapped in
- * `IPatTable`, and the config table, wrapped in `IConfigTable`; the raw `ITable` never leaves this class, and a consumer sees only `tableName`/`tableArn`
+ * imported once from its ARN, into a CDK `ITable`, and wrapped in the handle for its kind (`IConfigTable`, `IPatTable`,
+ * or the narrow handle of the item, changelog, audit log or mail feedback table); the raw `ITable` never leaves this class, and a consumer sees only `tableName`/`tableArn`
  * and the grant methods of its wrapper. The blob store's raw `IBucket` is the one deliberate exception: `blobStoreBucket` hands
  * it out unwrapped, alongside the grant-only `blobStore` handle, because two consumers genuinely
  * need the bucket object itself (see `blobStoreBucket`'s own comment).
  */
 export class DataStackRef extends Construct {
   public readonly configTable: IConfigTable;
-  public readonly itemTable: IDataTable;
-  public readonly changelogTable: IDataTable;
-  public readonly auditLogTable: IDataTable;
-  public readonly mailFeedbackTable: IDataTable;
+  public readonly itemTable: IItemTable;
+  public readonly changelogTable: IChangelogTable;
+  public readonly auditLogTable: IAuditLogTable;
+  public readonly mailFeedbackTable: IMailFeedbackTable;
   public readonly patTable: IPatTable;
 
   /** Grant-scoped handle to `blobStoreBucket`, for every consumer that only needs least-privilege object actions. */
@@ -52,10 +55,10 @@ export class DataStackRef extends Construct {
   constructor(scope: Construct, id: string, props: MailServerDataStackRefProps) {
     super(scope, id);
     this.configTable       = new DataConfigTable(this.importTable('config-table',       props.configTableArn));
-    this.itemTable         = new DataTable(this.importTable('item-table',         props.itemTableArn));
-    this.changelogTable    = new DataTable(this.importTable('changelog-table',    props.changelogTableArn));
-    this.auditLogTable     = new DataTable(this.importTable('audit-log-table',    props.auditLogTableArn));
-    this.mailFeedbackTable = new DataTable(this.importTable('mailfeedback-table', props.mailFeedbackTableArn));
+    this.itemTable         = new DataItemTable(this.importTable('item-table',         props.itemTableArn));
+    this.changelogTable    = new DataChangelogTable(this.importTable('changelog-table',    props.changelogTableArn));
+    this.auditLogTable     = new DataAuditLogTable(this.importTable('audit-log-table',    props.auditLogTableArn));
+    this.mailFeedbackTable = new DataMailFeedbackTable(this.importTable('mailfeedback-table', props.mailFeedbackTableArn));
     this.patTable          = new DataPatTable(this.importTable('pat-table',       props.patTableArn));
     this.blobStoreBucket   = Bucket.fromBucketArn(this, 'blob-store', props.blobStoreArn);
     this.blobStore         = new DataBlobStore(this.blobStoreBucket);

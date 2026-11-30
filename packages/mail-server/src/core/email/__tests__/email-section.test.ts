@@ -16,6 +16,8 @@ import { newDeployerTestStack, TEST_ARTIFACT_VERSION } from '../../../__tests__/
 import type { IStateChangeFanout }                     from '../../../contracts/state-change-fanout';
 import { DataBlobStore }                               from '../../../resources/buckets/data-blob-store';
 import { AuditEventsQueue }                            from '../../../resources/queues/audit-events-queue';
+import { DataChangelogTable }                          from '../../../resources/tables/data-changelog-table';
+import { DataMailFeedbackTable }                       from '../../../resources/tables/data-mail-feedback-table';
 import { DataTable }                                   from '../../../resources/tables/data-tables';
 import { EmailSection }                                from '../email-section';
 
@@ -34,8 +36,8 @@ function newSection(stack: Stack): EmailSection {
     data: {
       configTable:       dataTable('config-table'),
       itemTable:         dataTable('item-table'),
-      changelogTable:    dataTable('changelog-table'),
-      mailFeedbackTable: dataTable('mail-feedback-table'),
+      changelogTable:    new DataChangelogTable(new Table(stack, 'changelog-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
+      mailFeedbackTable: new DataMailFeedbackTable(new Table(stack, 'mail-feedback-table', { partitionKey: { name: 'pk', type: AttributeType.STRING } })),
       blobStore:         new DataBlobStore(bucket),
       blobStoreBucket:   bucket,
       auditEventsQueue:  new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } }),

@@ -21,7 +21,7 @@ import { AuthKeyStoreTable }                                                    
 import { DataTable }                                                            from '../../tables/data-tables';
 import { UserApiLambda }                                                        from '../user-api-lambda';
 
-import { expectGrantedOnceTo, fakeDataBlobStore, fakeDataTable,
+import { expectGrantedOnceTo, fakeChangelogTable, fakeDataBlobStore,
   fakeMailImportRunner, fakePatTable }                                          from './lambda-wrapper-fakes';
 
 const ITEM_TABLE_ACTIONS: string[]   = ['dynamodb:GetItem', 'dynamodb:BatchGetItem', 'dynamodb:Query', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem'];
@@ -35,7 +35,7 @@ describe('UserApiLambda', () => {
   let mailImportRunner: ReturnType<typeof fakeMailImportRunner>;
   let patTable: ReturnType<typeof fakePatTable>;
   let blobStore: ReturnType<typeof fakeDataBlobStore>;
-  let changelogTable: ReturnType<typeof fakeDataTable>;
+  let changelogTable: ReturnType<typeof fakeChangelogTable>;
   let lambda: UserApiLambda;
 
   function dataTable(id: string): DataTable {
@@ -64,7 +64,7 @@ describe('UserApiLambda', () => {
 
     patTable       = fakePatTable('pat-table');
     blobStore      = fakeDataBlobStore('blob-store');
-    changelogTable = fakeDataTable('changelog-table');
+    changelogTable = fakeChangelogTable('changelog-table');
 
     lambda = new UserApiLambda(stack, 'user-api', {
       configTable,
@@ -184,12 +184,12 @@ describe('UserApiLambda', () => {
     });
   });
 
-  it('requests the token management, email blob write and changelog read-write grants for itself', () => {
+  it('requests the token management, email blob write and changelog record-changes grants for itself', () => {
     synthesize();
 
     expectGrantedOnceTo(patTable.grantPatManage, lambda);
     expectGrantedOnceTo(blobStore.grantEmailBlobWrite, lambda);
-    expectGrantedOnceTo(changelogTable.grantReadWrite, lambda);
+    expectGrantedOnceTo(changelogTable.grantRecordChanges, lambda);
   });
 
   it('grants invoke on the mail-import runner', () => {
