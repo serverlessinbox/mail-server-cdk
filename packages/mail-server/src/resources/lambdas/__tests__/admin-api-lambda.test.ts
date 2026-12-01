@@ -148,6 +148,16 @@ describe('AdminApiLambda IAM scoping', () => {
     }
   });
 
+  it('lets the admin API enumerate resources by tag', () => {
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({ Action: 'tag:GetResources', Effect: 'Allow', Resource: '*' }),
+        ]),
+      },
+    });
+  });
+
   it('deletes sieve scripts under the sieve prefix and lists that prefix', () => {
     Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {

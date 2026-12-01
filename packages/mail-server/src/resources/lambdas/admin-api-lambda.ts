@@ -82,6 +82,7 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
     this.grantStatusAccess();
     this.grantMetricAndQueryResultReads();
     this.grantLogQueries();
+    this.grantTagDiscovery();
     this.grantSesIdentityManagement();
     this.grantSesIdentityStackTagging(props.vendorLink.stackIdentityTagKey);
     this.grantSesSending(props.sesConfigSetName);
@@ -138,6 +139,14 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
   /** Lets the admin dashboard run log queries against the pipeline log groups of this stack. */
   private grantLogQueries(): void {
     PipelineLogGroup.grantQueryOnStack(this, this);
+  }
+
+  /** Read-only enumeration that cannot be scoped; the monitoring service filters the results by the stack's tag. */
+  private grantTagDiscovery(): void {
+    this.addToRolePolicy(new PolicyStatement({
+      actions:   ['tag:GetResources'],
+      resources: ['*'],
+    }));
   }
 
   private grantSesIdentityManagement(): void {
