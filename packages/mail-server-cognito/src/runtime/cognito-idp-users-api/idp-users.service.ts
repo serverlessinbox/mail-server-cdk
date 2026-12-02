@@ -13,7 +13,7 @@ import {
 }                                                                               from '@aws-sdk/client-cognito-identity-provider';
 import { create }                                                               from '@bufbuild/protobuf';
 import type { AuditEntry, HandlerContext }                                      from '@serverlessinbox/mail-server-addon-sdk';
-import { ConflictError, InvalidInputError, NotFoundError }                      from '@serverlessinbox/mail-server-addon-sdk';
+import { ConflictError, ForbiddenError, InvalidInputError, NotFoundError }      from '@serverlessinbox/mail-server-addon-sdk';
 import { CaughtError, toTenantId, type LoggerBuffer, type TenantId }            from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 
 import { toGroupName, toUserSubject, toUsername, type GroupName,
@@ -159,6 +159,9 @@ export class CognitoIdpUsersService implements IdpUsersServiceHandlers {
   public async setIdpUserEnabled(context: HandlerContext, req: SetIdpUserEnabledRequest): Promise<SetIdpUserEnabledResponse> {
     this.validator.validateSetIdpUserEnabled(req);
     const username = toUsername(req.username);
+    if (!req.enabled) {
+      this.refuseOwnUser(context, username, 'you cannot suspend your own sign-in user');
+    }
 
     await this.audited(context, { username, name: username }, [{ field: 'enabled', newValue: req.enabled }], async () => {
       const input   = { UserPoolId: this.userPoolId, Username: username };
@@ -197,6 +200,7 @@ export class CognitoIdpUsersService implements IdpUsersServiceHandlers {
   public async deleteIdpUser(context: HandlerContext, req: DeleteIdpUserRequest): Promise<DeleteIdpUserResponse> {
     this.validator.validateDeleteIdpUser(req);
     const username = toUsername(req.username);
+    this.refuseOwnUser(context, username, 'you cannot delete your own sign-in user');
 
     await this.audited(context, { username, name: username }, [{ field: 'user', oldValue: { username } }], async () => {
       await this.cognito
@@ -205,6 +209,13 @@ export class CognitoIdpUsersService implements IdpUsersServiceHandlers {
     });
 
     return create(DeleteIdpUserResponseSchema, {});
+  }
+
+  /** Refuses an action on the caller's own sign-in user, so the caller cannot lock themselves out. Names compare case-insensitively. */
+  private refuseOwnUser(context: HandlerContext, username: Username, message: string): void {
+    if (username.toLowerCase() === context.caller.principalName.toLowerCase()) {
+      throw new ForbiddenError(message);
+    }
   }
 
   /**

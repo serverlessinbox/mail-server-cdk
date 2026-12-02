@@ -26,6 +26,7 @@ import { LambdaClient }                                                         
 import { create }                                                               from '@bufbuild/protobuf';
 import {
   ConflictError,
+  ForbiddenError,
   InvalidInputError,
   NotFoundError,
   toPrincipalId as toCallerPrincipalId,
@@ -610,6 +611,50 @@ describe('CognitoIdpUsersService', () => {
 
       expect(rejection).toBeInstanceOf(becomes);
       expect((rejection as Error).message).toBe(message);
+    });
+  });
+
+  describe('refusing the caller\'s own sign-in user', () => {
+    it.each(['Caller', 'caller'])('refuses to suspend %s and neither calls Cognito nor records an audit entry', async (username) => {
+      const ctx = context();
+
+      const rejection = await newService()
+        .setIdpUserEnabled(ctx, create(SetIdpUserEnabledRequestSchema, { username, enabled: false }))
+        .catch((thrown: unknown) => thrown);
+
+      expect(rejection).toEqual(new ForbiddenError('you cannot suspend your own sign-in user'));
+      expect(cognitoMock.commandCalls(AdminDisableUserCommand)).toHaveLength(0);
+      expect(ctx.recordAudit).not.toHaveBeenCalled();
+    });
+
+    it.each(['CALLER', 'caller'])('refuses to delete %s and neither calls Cognito nor records an audit entry', async (username) => {
+      const ctx = context();
+
+      const rejection = await newService()
+        .deleteIdpUser(ctx, create(DeleteIdpUserRequestSchema, { username }))
+        .catch((thrown: unknown) => thrown);
+
+      expect(rejection).toEqual(new ForbiddenError('you cannot delete your own sign-in user'));
+      expect(cognitoMock.commandCalls(AdminDeleteUserCommand)).toHaveLength(0);
+      expect(ctx.recordAudit).not.toHaveBeenCalled();
+    });
+
+    it('enables the caller\'s own sign-in user', async () => {
+      await newService().setIdpUserEnabled(context(), create(SetIdpUserEnabledRequestSchema, { username: 'caller', enabled: true }));
+
+      expect(cognitoMock.commandCalls(AdminEnableUserCommand)).toHaveLength(1);
+    });
+
+    it('suspends another sign-in user', async () => {
+      await newService().setIdpUserEnabled(context(), create(SetIdpUserEnabledRequestSchema, { username: 'alice', enabled: false }));
+
+      expect(cognitoMock.commandCalls(AdminDisableUserCommand)).toHaveLength(1);
+    });
+
+    it('deletes another sign-in user', async () => {
+      await newService().deleteIdpUser(context(), create(DeleteIdpUserRequestSchema, { username: 'alice' }));
+
+      expect(cognitoMock.commandCalls(AdminDeleteUserCommand)).toHaveLength(1);
     });
   });
 });
