@@ -1,10 +1,10 @@
-import { Match, Template }      from 'aws-cdk-lib/assertions';
-import * as kms                 from 'aws-cdk-lib/aws-kms';
+import { Match, Template }                  from 'aws-cdk-lib/assertions';
+import * as kms                             from 'aws-cdk-lib/aws-kms';
 
-import { defaultCfnResource }   from '../../../utils/cfn-resource';
-import { EmailProcessingQueue } from '../email-processing-queue';
+import { defaultCfnResource }               from '../../../utils/cfn-resource';
+import { EmailProcessingQueue }             from '../email-processing-queue';
 
-import { createStack }          from './queue-helpers';
+import { createStack, plainQueueLogicalId } from './queue-helpers';
 
 /**
  * EmailProcessingQueue tests.
@@ -40,6 +40,15 @@ describe('EmailProcessingQueue', () => {
     template.hasResourceProperties('AWS::SQS::Queue', {
       MessageRetentionPeriod: 14 * 24 * 60 * 60,
     });
+  });
+
+  it('exposes the queue its redrive policy names as the one to administer, at the ID a plain queue had', () => {
+    const stack = createStack();
+    const queue = new EmailProcessingQueue(stack, 'email-processing-queue', { encryption: { kind: 'aws-managed' } });
+    const dlqId = stack.getLogicalId(defaultCfnResource(stack.node.findChild('email-processing-queue-dlq')));
+
+    expect(stack.resolve(queue.deadLetters.queueUrl)).toEqual({ Ref: dlqId });
+    expect(dlqId).toBe(plainQueueLogicalId('email-processing-queue-dlq'));
   });
 
   it('uses SQS-managed encryption on both queues for the aws-managed choice', () => {

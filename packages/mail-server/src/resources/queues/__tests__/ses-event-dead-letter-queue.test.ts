@@ -13,7 +13,11 @@ import * as kms                                                from 'aws-cdk-lib
 import * as cdk                                                from 'aws-cdk-lib';
 import { App, BootstraplessSynthesizer }                       from 'aws-cdk-lib';
 
+import { defaultCfnResource }                                  from '../../../utils/cfn-resource';
+import { DeadLetterQueue }                                     from '../dead-letter-queue';
 import { SesEventDeadLetterQueue }                             from '../ses-event-dead-letter-queue';
+
+import { plainQueueLogicalId }                                 from './queue-helpers';
 
 interface RenderedGrant {
   readonly template:       Template;
@@ -51,6 +55,14 @@ describe('SesEventDeadLetterQueue', () => {
     const template = Template.fromStack(stack);
     template.resourceCountIs('AWS::SQS::Queue', 1);
     template.hasResourceProperties('AWS::SQS::Queue', { MessageRetentionPeriod: 14 * 24 * 60 * 60 });
+  });
+
+  it('is an administrable dead-letter queue at the ID a plain queue had', () => {
+    const stack = createStack();
+    const queue = new SesEventDeadLetterQueue(stack, 'ses-event-queue-dlq', { encryption: { kind: 'aws-managed' } });
+
+    expect(queue).toBeInstanceOf(DeadLetterQueue);
+    expect(stack.getLogicalId(defaultCfnResource(queue))).toBe(plainQueueLogicalId('ses-event-queue-dlq'));
   });
 
   it('grants a producer only sqs:SendMessage on its own queue for the aws-managed choice', () => {

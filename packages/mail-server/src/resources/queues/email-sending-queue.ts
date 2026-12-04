@@ -1,7 +1,9 @@
-import { BaseQueue, type QueueEncryptionChoice } from '@serverlessinbox/mail-server-cdk-shared';
-import type { IGrantable }                       from 'aws-cdk-lib/aws-iam';
-import { Duration }                              from 'aws-cdk-lib';
-import { Construct }                             from 'constructs';
+import { BaseQueue, type QueueEncryptionChoice }       from '@serverlessinbox/mail-server-cdk-shared';
+import type { IGrantable }                             from 'aws-cdk-lib/aws-iam';
+import { Duration }                                    from 'aws-cdk-lib';
+import { Construct }                                   from 'constructs';
+
+import { DeadLetterQueue, type IDeadLetterQueueAdmin } from './dead-letter-queue';
 
 /** Props of {@link EmailSendingQueue}. */
 export interface EmailSendingQueueProps {
@@ -39,11 +41,11 @@ export interface IEmailSendingQueueConsumer extends IEmailSendingQueue {
  * Not responsible for wiring the consumer's event source mapping.
  */
 export class EmailSendingQueue extends BaseQueue implements IEmailSendingQueueConsumer {
+  /** Administration of the messages that failed on this queue. */
+  public readonly deadLetters: IDeadLetterQueueAdmin;
+
   constructor(scope: Construct, id: string, props: EmailSendingQueueProps) {
-    const dlq = new BaseQueue(scope, `${id}-dlq`, {
-      encryption:      props.encryption,
-      retentionPeriod: Duration.days(14),
-    });
+    const dlq = new DeadLetterQueue(scope, `${id}-dlq`, { encryption: props.encryption });
 
     super(scope, id, {
       encryption:        props.encryption,
@@ -53,5 +55,7 @@ export class EmailSendingQueue extends BaseQueue implements IEmailSendingQueueCo
         maxReceiveCount: 5,
       },
     });
+
+    this.deadLetters = dlq;
   }
 }

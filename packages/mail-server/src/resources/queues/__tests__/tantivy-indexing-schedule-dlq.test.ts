@@ -5,11 +5,13 @@
  * the queue; a regression loses failed invocation records early.
  */
 
-import { Template }                   from 'aws-cdk-lib/assertions';
+import { Template }                         from 'aws-cdk-lib/assertions';
 
-import { TantivyIndexingScheduleDlq } from '../tantivy-indexing-schedule-dlq';
+import { defaultCfnResource }               from '../../../utils/cfn-resource';
+import { DeadLetterQueue }                  from '../dead-letter-queue';
+import { TantivyIndexingScheduleDlq }       from '../tantivy-indexing-schedule-dlq';
 
-import { createStack }                from './queue-helpers';
+import { createStack, plainQueueLogicalId } from './queue-helpers';
 
 describe('TantivyIndexingScheduleDlq', () => {
   it('retains messages for 14 days', () => {
@@ -19,6 +21,14 @@ describe('TantivyIndexingScheduleDlq', () => {
     Template.fromStack(stack).hasResourceProperties('AWS::SQS::Queue', {
       MessageRetentionPeriod: 14 * 24 * 60 * 60,
     });
+  });
+
+  it('is an administrable dead-letter queue at the ID a plain queue had', () => {
+    const stack = createStack();
+    const queue = new TantivyIndexingScheduleDlq(stack, 'dlq', { encryption: { kind: 'aws-managed' } });
+
+    expect(queue).toBeInstanceOf(DeadLetterQueue);
+    expect(stack.getLogicalId(defaultCfnResource(queue))).toBe(plainQueueLogicalId('dlq'));
   });
 
   it('applies the encryption it is given to the queue', () => {

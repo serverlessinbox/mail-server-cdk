@@ -3,12 +3,12 @@
  * the dead-letter queue beside it. A shorter timeout would redeliver audit events that are still being
  * written; a dead-letter queue that is missing or kept for less than 14 days would lose the events that failed.
  */
-import { Match, Template }    from 'aws-cdk-lib/assertions';
+import { Match, Template }                  from 'aws-cdk-lib/assertions';
 
-import { defaultCfnResource } from '../../../utils/cfn-resource';
-import { AuditEventsQueue }   from '../audit-events-queue';
+import { defaultCfnResource }               from '../../../utils/cfn-resource';
+import { AuditEventsQueue }                 from '../audit-events-queue';
 
-import { createStack }        from './queue-helpers';
+import { createStack, plainQueueLogicalId } from './queue-helpers';
 
 describe('AuditEventsQueue', () => {
   it('sets the visibility timeout to 5 minutes on the main queue, not only its dead-letter queue', () => {
@@ -36,5 +36,14 @@ describe('AuditEventsQueue', () => {
     template.hasResourceProperties('AWS::SQS::Queue', {
       MessageRetentionPeriod: 14 * 24 * 60 * 60,
     });
+  });
+
+  it('exposes the queue its redrive policy names as the one to administer, at the ID a plain queue had', () => {
+    const stack = createStack();
+    const queue = new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } });
+    const dlqId = stack.getLogicalId(defaultCfnResource(stack.node.findChild('audit-events-queue-dlq')));
+
+    expect(stack.resolve(queue.deadLetters.queueUrl)).toEqual({ Ref: dlqId });
+    expect(dlqId).toBe(plainQueueLogicalId('audit-events-queue-dlq'));
   });
 });

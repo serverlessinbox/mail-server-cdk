@@ -1,6 +1,7 @@
-import { BaseQueue, type QueueEncryptionChoice } from '@serverlessinbox/mail-server-cdk-shared';
-import { Duration }                              from 'aws-cdk-lib';
-import { Construct }                             from 'constructs';
+import type { QueueEncryptionChoice } from '@serverlessinbox/mail-server-cdk-shared';
+import { Construct }                  from 'constructs';
+
+import { DeadLetterQueue }            from './dead-letter-queue';
 
 /** Inputs of {@link TantivyIndexingScheduleDlq}. */
 export interface TantivyIndexingScheduleDlqProps {
@@ -23,11 +24,8 @@ export interface ITantivyIndexingScheduleDlq {
  *
  * Not responsible for retrying or otherwise processing the failed invocations it collects.
  */
-export class TantivyIndexingScheduleDlq extends BaseQueue implements ITantivyIndexingScheduleDlq {
+export class TantivyIndexingScheduleDlq extends DeadLetterQueue implements ITantivyIndexingScheduleDlq {
   constructor(scope: Construct, id: string, props: TantivyIndexingScheduleDlqProps) {
-    super(scope, id, {
-      encryption:      props.encryption,
-      retentionPeriod: Duration.days(14),
-    });
+    super(scope, id, { encryption: props.encryption });
   }
 }

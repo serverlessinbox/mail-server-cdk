@@ -1,7 +1,8 @@
-import { BaseQueue, type QueueEncryptionChoice } from '@serverlessinbox/mail-server-cdk-shared';
-import type { Grant, IGrantable }                from 'aws-cdk-lib/aws-iam';
-import { Duration }                              from 'aws-cdk-lib';
-import { Construct }                             from 'constructs';
+import type { QueueEncryptionChoice } from '@serverlessinbox/mail-server-cdk-shared';
+import type { Grant, IGrantable }     from 'aws-cdk-lib/aws-iam';
+import { Construct }                  from 'constructs';
+
+import { DeadLetterQueue }            from './dead-letter-queue';
 
 /** Inputs of {@link SesEventDeadLetterQueue}. */
 export interface SesEventDeadLetterQueueProps {
@@ -27,11 +28,8 @@ export interface ISesEventDeadLetterQueue {
  *
  * Not responsible for the processor's invoke configuration; the processor wires its own.
  */
-export class SesEventDeadLetterQueue extends BaseQueue implements ISesEventDeadLetterQueue {
+export class SesEventDeadLetterQueue extends DeadLetterQueue implements ISesEventDeadLetterQueue {
   constructor(scope: Construct, id: string, props: SesEventDeadLetterQueueProps) {
-    super(scope, id, {
-      encryption:      props.encryption,
-      retentionPeriod: Duration.days(14),
-    });
+    super(scope, id, { encryption: props.encryption });
   }
 }

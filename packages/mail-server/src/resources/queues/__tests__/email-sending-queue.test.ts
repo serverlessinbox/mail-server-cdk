@@ -4,12 +4,12 @@
  * processed; a dead-letter queue that is missing or kept for less than 14 days would lose the submissions that
  * failed.
  */
-import { Match, Template }    from 'aws-cdk-lib/assertions';
+import { Match, Template }                  from 'aws-cdk-lib/assertions';
 
-import { defaultCfnResource } from '../../../utils/cfn-resource';
-import { EmailSendingQueue }  from '../email-sending-queue';
+import { defaultCfnResource }               from '../../../utils/cfn-resource';
+import { EmailSendingQueue }                from '../email-sending-queue';
 
-import { createStack }        from './queue-helpers';
+import { createStack, plainQueueLogicalId } from './queue-helpers';
 
 describe('EmailSendingQueue', () => {
   it('sets the visibility timeout to 6 minutes on the main queue, not only its dead-letter queue', () => {
@@ -37,5 +37,14 @@ describe('EmailSendingQueue', () => {
     template.hasResourceProperties('AWS::SQS::Queue', {
       MessageRetentionPeriod: 14 * 24 * 60 * 60,
     });
+  });
+
+  it('exposes the queue its redrive policy names as the one to administer, at the ID a plain queue had', () => {
+    const stack = createStack();
+    const queue = new EmailSendingQueue(stack, 'email-sending-queue', { encryption: { kind: 'aws-managed' } });
+    const dlqId = stack.getLogicalId(defaultCfnResource(stack.node.findChild('email-sending-queue-dlq')));
+
+    expect(stack.resolve(queue.deadLetters.queueUrl)).toEqual({ Ref: dlqId });
+    expect(dlqId).toBe(plainQueueLogicalId('email-sending-queue-dlq'));
   });
 });
