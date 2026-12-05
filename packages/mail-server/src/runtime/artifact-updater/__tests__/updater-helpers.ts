@@ -4,9 +4,11 @@ import { CloudFrontClient }                                                     
 import { LambdaClient, type InvokeCommandOutput }                               from '@aws-sdk/client-lambda';
 import { ResourceGroupsTaggingAPIClient }                                       from '@aws-sdk/client-resource-groups-tagging-api';
 import { S3Client }                                                             from '@aws-sdk/client-s3';
+import { SSMClient }                                                            from '@aws-sdk/client-ssm';
 import { LoggerBuffer, toRegion, type Region }                                  from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 import type { APIGatewayProxyEventV2, CloudFormationCustomResourceEvent,
   Context }                                                                     from 'aws-lambda';
+import * as t                                                                   from 'typanion';
 
 import type { LambdaTarget, UiTarget }                                          from '../artifact-target';
 import type { Config }                                                          from '../config';
@@ -19,6 +21,7 @@ import { ReleaseArtifacts }                                                     
 import type { NewUpdateCycle }                                                  from '../triggers/updater-trigger';
 import { UiBucketUpdater }                                                      from '../ui-bucket-updater';
 import { UpdateCycle }                                                          from '../update-cycle';
+import { UpdateRunRecorder }                                                    from '../update-run-recorder';
 import { EDGE_REGION, type RegionClients, RootStackResources,
   type UpdaterClients }                                                         from '../updater-clients';
 import type { HttpTriggerEvent }                                                from '../updater-event';
@@ -32,6 +35,26 @@ import {
   toLambdaFunctionArn,
 }                                                                               from '../updater-identifiers';
 import type { FailedUpdater, ReadyUpdater }                                     from '../updater-runtime';
+
+const isRecordedRun = t.isObject({
+  finishedAt: t.isString(),
+  outcome:    t.isString(),
+  attempted:  t.isNumber(),
+  failed:     t.isNumber(),
+  error:      t.isOptional(t.isString()),
+});
+
+/** The record the updater writes to the last-run parameter, as the tests read it back. */
+export type RecordedRun = t.InferType<typeof isRecordedRun>;
+
+/** Parses the value the recorder wrote, validated into the record shape; a value of another shape fails the test. */
+export function parseRecordedRun(value: string | undefined): RecordedRun {
+  const parsed: unknown = JSON.parse(value ?? '');
+  if (!isRecordedRun(parsed)) {
+    throw new Error(`the last-run value is not a run record: ${value ?? ''}`);
+  }
+  return parsed;
+}
 
 /** The function of the registry package that reads S3, faked; a suite sets it up per test. */
 export interface RegistryMocks {
@@ -67,6 +90,7 @@ export const testConfig: Config = {
   artifactBucketBase: 'mailbox-artifacts',
   rootStackTagValue:  'my-stack',
   rootStackId:        'guid-1',
+  lastRunParameter:   'artifact-updater-last-run',
 };
 
 /** The environment the entry point reads, with every variable the updater configuration requires. */
@@ -80,6 +104,7 @@ export const GOOD_ENVIRONMENT: Record<string, string> = {
   ARTIFACT_BUCKET_BASE:     'mailbox-artifacts',
   ROOT_STACK_TAG_VALUE:     'my-stack',
   ROOT_STACK_ID:            'guid-1',
+  LAST_RUN_PARAMETER:       'artifact-updater-last-run',
 };
 
 /** The resources of the root stack the updater tests run against. */
@@ -123,6 +148,7 @@ export function fakeUpdaterClients(deploymentRegion: Region = EDGE_REGION): Upda
     deployment,
     edge:       deploymentRegion === EDGE_REGION ? deployment : regionClients(EDGE_REGION),
     cloudFront: new CloudFrontClient({ region: EDGE_REGION }),
+    ssm:        new SSMClient({ region: deploymentRegion }),
   };
 }
 
@@ -184,8 +210,9 @@ export function buildUpdaterParts(overrides: UpdaterOverrides = {}): UpdaterPart
     logger,
     overrides.sleep ?? noSleep,
   );
-  const uiUpdater = new UiBucketUpdater(clients.registryS3, clients.deployment, clients.cloudFront, releases, logger);
-  const cycle     = new UpdateCycle(testConfig, clients, rootStackResources, logger, codeUpdater, edgeUpdater, uiUpdater);
+  const uiUpdater   = new UiBucketUpdater(clients.registryS3, clients.deployment, clients.cloudFront, releases, logger);
+  const runRecorder = new UpdateRunRecorder(clients.ssm, testConfig.lastRunParameter, logger);
+  const cycle       = new UpdateCycle(testConfig, clients, rootStackResources, logger, codeUpdater, edgeUpdater, uiUpdater, runRecorder);
   return { cycle, clients, codeUpdater, edgeUpdater, uiUpdater };
 }
 

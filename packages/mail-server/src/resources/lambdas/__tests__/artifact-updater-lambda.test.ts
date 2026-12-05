@@ -17,6 +17,7 @@ import type { PolicyStatementJson }                                    from '@se
 import { env }                                                         from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 import { ServerlessInboxTagKeys }                                      from '@serverlessinbox/mail-server-cdk-shared';
 import { Template }                                                    from 'aws-cdk-lib/assertions';
+import { StringParameter }                                             from 'aws-cdk-lib/aws-ssm';
 import { CfnCondition, Duration, Fn }                                  from 'aws-cdk-lib';
 import * as t                                                          from 'typanion';
 
@@ -63,10 +64,13 @@ describe('ArtifactUpdaterLambda', () => {
   let roleStatements: PolicyStatementJson[];
   let roleLogicalId: string;
   let trackingConditionId: string;
+  let lastRunName: unknown;
+  let lastRunArn: unknown;
 
   beforeAll(() => {
     const { stack, artifactResolver } = arrangeWrapperStack(UPDATER_PACKAGES, BUCKET_BASE, PROJECT);
     const isTracking                  = new CfnCondition(stack, 'is-tracking', { expression: Fn.conditionEquals('a', 'a') });
+    const lastRunParameter            = new StringParameter(stack, 'last-run', { stringValue: '{}' });
     new ArtifactUpdaterLambda(stack, 'artifact-updater', {
       artifactResolver,
       distTag:            'stable',
@@ -76,10 +80,13 @@ describe('ArtifactUpdaterLambda', () => {
       artifactBucketBase: BUCKET_BASE,
       updateInterval:     Duration.hours(3),
       isTracking,
+      lastRunParameter,
     });
 
     template                = Template.fromStack(stack);
     trackingConditionId     = String(stack.resolve(isTracking.logicalId));
+    lastRunName             = stack.resolve(lastRunParameter.parameterName);
+    lastRunArn              = stack.resolve(lastRunParameter.parameterArn);
     const [updaterResource] = resourcesOfType(template, 'AWS::Lambda::Function', isUpdaterFunctionProperties);
     updaterLogicalId        = updaterResource.logicalId;
     updater                 = { Properties: updaterResource.properties };
@@ -104,10 +111,16 @@ describe('ArtifactUpdaterLambda', () => {
       });
     });
 
+    it('names the last-run parameter it writes its record to', () => {
+      expect(updater.Properties.Environment.Variables.LAST_RUN_PARAMETER).toEqual(lastRunName);
+    });
+
     it('provides an environment its runtime configuration loads without error', () => {
       const originalEnv             = process.env;
       const injectedByLambdaRuntime = { AWS_REGION: 'us-west-2', AWS_LAMBDA_FUNCTION_NAME: 'artifact-updater-function' };
-      process.env                   = { ...originalEnv, ...processEnvironmentOf(updater.Properties.Environment.Variables), ...injectedByLambdaRuntime };
+      // The parameter name is a deploy-time reference in the template; the runtime loads the name the parameter resolves to.
+      const variables = { ...updater.Properties.Environment.Variables, LAST_RUN_PARAMETER: 'artifact-updater-last-run' };
+      process.env     = { ...originalEnv, ...processEnvironmentOf(variables), ...injectedByLambdaRuntime };
 
       try {
         expect(env.tryLoad(load).error).toBeUndefined();
@@ -163,6 +176,7 @@ describe('ArtifactUpdaterLambda', () => {
 
     const expectedStatements: Array<[string, PolicyStatementJson]> = [
       ['tag discovery, unscoped', { Action: 'tag:GetResources', Effect: 'Allow', Resource: '*' }],
+      ['run record, writes to the last-run parameter only', { Action: 'ssm:PutParameter', Effect: 'Allow', Resource: expect.anything() }],
       ...ownedStatements('function management in the deployment region and us-east-1', {
         Action:   ['lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:InvokeFunction'],
         Effect:   'Allow',
@@ -207,6 +221,12 @@ describe('ArtifactUpdaterLambda', () => {
 
     it.each(expectedStatements)('grants %s', (_name, statement) => {
       expect(roleStatements).toContainEqual(statement);
+    });
+
+    it('grants ssm:PutParameter on the last-run parameter and no other SSM action', () => {
+      const ssmStatements = roleStatements.filter((statement) => JSON.stringify(statement.Action).includes('ssm:'));
+
+      expect(ssmStatements).toEqual([{ Action: 'ssm:PutParameter', Effect: 'Allow', Resource: lastRunArn }]);
     });
 
     it('grants the statements in a stable order', () => {

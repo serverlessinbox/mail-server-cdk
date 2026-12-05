@@ -36,6 +36,7 @@ describe('artifact-updater config', () => {
       artifactBucketBase: 'mailbox-artifacts',
       rootStackTagValue:  'my-stack',
       rootStackId:        'guid-1',
+      lastRunParameter:   'artifact-updater-last-run',
     });
   });
 
@@ -48,6 +49,7 @@ describe('artifact-updater config', () => {
     'ARTIFACT_BUCKET_BASE',
     'ROOT_STACK_TAG_VALUE',
     'ROOT_STACK_ID',
+    'LAST_RUN_PARAMETER',
   ])('reports %s as missing when it is the only variable not set', (variable) => {
     delete process.env[variable];
 

@@ -8,6 +8,7 @@ import type { Config }                                                          
 import type { EdgeLambdaUpdater }                                               from './edge-lambda-updater';
 import type { LambdaCodeUpdater }                                               from './lambda-code/lambda-code-updater';
 import type { UiBucketUpdater }                                                 from './ui-bucket-updater';
+import type { UpdateRunCounts, UpdateRunRecorder }                              from './update-run-recorder';
 import { EDGE_REGION, type RegionClients, type RootStackResources,
   type UpdaterClients }                                                         from './updater-clients';
 import {
@@ -61,6 +62,7 @@ export class UpdateCycle {
   private readonly codeUpdater: LambdaCodeUpdater;
   private readonly edgeUpdater: EdgeLambdaUpdater;
   private readonly uiUpdater: UiBucketUpdater;
+  private readonly runRecorder: UpdateRunRecorder;
   private updatesAttempted = 0;
   private updatesFailed = 0;
 
@@ -72,6 +74,7 @@ export class UpdateCycle {
     codeUpdater: LambdaCodeUpdater,
     edgeUpdater: EdgeLambdaUpdater,
     uiUpdater: UiBucketUpdater,
+    runRecorder: UpdateRunRecorder,
   ) {
     this.config             = config;
     this.clients            = clients;
@@ -80,19 +83,23 @@ export class UpdateCycle {
     this.codeUpdater        = codeUpdater;
     this.edgeUpdater        = edgeUpdater;
     this.uiUpdater          = uiUpdater;
+    this.runRecorder        = runRecorder;
   }
 
   /**
    * Throws when the scan itself fails, or when every resource it tried to update failed. A failed update of
    * one resource among others is logged and the scan goes on; a cycle with nothing to update succeeds.
+   * Each outcome, success or failure, is written to the run record before it is returned or rethrown.
    */
   public async run(): Promise<void> {
     try {
       const scanTargets = this.beginCycle();
       await runConcurrently(scanTargets.length, scanTargets, (scan) => this.scanRegion(scan));
       this.concludeCycle();
+      await this.runRecorder.recordSucceeded(this.counts());
     } catch (thrown) {
       this.logger.error('artifact update cycle failed', { error: CaughtError.readableMessage(thrown) });
+      await this.runRecorder.recordFailed(thrown, this.counts());
       throw thrown;
     }
   }
@@ -114,7 +121,7 @@ export class UpdateCycle {
   }
 
   private concludeCycle(): void {
-    const counts = { attempted: this.updatesAttempted, failed: this.updatesFailed };
+    const counts = this.counts();
 
     // A cycle in which every update that was tried failed has achieved nothing, so its caller must see a failure.
     if (counts.attempted > 0 && counts.failed === counts.attempted) {
@@ -122,6 +129,10 @@ export class UpdateCycle {
     }
 
     this.logger.info('artifact update cycle completed', counts);
+  }
+
+  private counts(): UpdateRunCounts {
+    return { attempted: this.updatesAttempted, failed: this.updatesFailed };
   }
 
   private async scanRegion(scan: RegionClients): Promise<void> {

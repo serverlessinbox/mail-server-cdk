@@ -15,6 +15,7 @@ import { ArtifactUpdaterLambda }                                             fro
 import { ArtifactUpdaterAddon }                                              from './artifact-updater-addon';
 import { DEFAULT_DIST_TAG }                                                  from './default-dist-tag';
 import { TrackedUpdateTriggers }                                             from './tracked-update-triggers';
+import { UpdaterStatusParameters }                                           from './updater-status-parameters';
 
 /**
  * Settings of the {@link AutoUpdater}: which release line to follow, how tightly, and how often
@@ -82,6 +83,7 @@ export class AutoUpdater extends Construct implements IArtifactResolver, IAdminA
 
   private readonly pinned: IArtifactResolver;
   private readonly updaterFunction: lambda.IFunction;
+  private readonly statusParameters: UpdaterStatusParameters;
   private readonly trackedTriggers: TrackedUpdateTriggers;
 
   constructor(scope: Construct, id: string, props: AutoUpdaterProps = {}) {
@@ -96,6 +98,8 @@ export class AutoUpdater extends Construct implements IArtifactResolver, IAdminA
       expression: Fn.conditionNot(Fn.conditionEquals(granularity, Granularity.PINNED)),
     });
 
+    this.statusParameters = new UpdaterStatusParameters(this, 'status', { mode: granularity });
+
     // The updater Lambda exists under 'pinned' too, so it stays invocable from the admin API.
     const updater = new ArtifactUpdaterLambda(this, 'artifact-updater', {
       artifactResolver:   this.pinned,
@@ -106,6 +110,7 @@ export class AutoUpdater extends Construct implements IArtifactResolver, IAdminA
       rootStackId:       StackIdentity.guid,
       updateInterval:    props.updateInterval ?? Duration.hours(6),
       isTracking,
+      lastRunParameter: this.statusParameters.lastRunParameter,
     });
     this.updaterFunction = updater;
     this.grantPrincipal  = updater.grantPrincipal;

@@ -13,13 +13,14 @@ import {
   ResourceGroupsTaggingAPIClient,
   type ResourceTagMapping,
 }                                                                               from '@aws-sdk/client-resource-groups-tagging-api';
+import { PutParameterCommand, SSMClient }                                       from '@aws-sdk/client-ssm';
 import { ServerlessInboxTagKeys }                                               from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 import { mockClient }                                                           from 'aws-sdk-client-mock';
 
 import { MAX_CONCURRENT_RESOURCE_UPDATES }                                      from '../update-cycle';
 
 import { buildUpdaterParts, DISTRIBUTION_ARN, LAMBDA_ARN, lambdaTarget,
-  uiTarget, US_WEST_2 }                                                         from './updater-helpers';
+  parseRecordedRun, type RecordedRun, testConfig, uiTarget, US_WEST_2 }         from './updater-helpers';
 
 jest.mock('../lambda-code/lambda-code-updater');
 jest.mock('../edge-lambda-updater');
@@ -76,10 +77,13 @@ function settle(): Promise<void> {
 
 describe('UpdateCycle', () => {
   const taggingMock = mockClient(ResourceGroupsTaggingAPIClient);
+  const ssmMock     = mockClient(SSMClient);
 
   beforeEach(() => {
     jest.clearAllMocks();
     taggingMock.reset();
+    ssmMock.reset();
+    ssmMock.on(PutParameterCommand).resolves({});
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     jest.spyOn(console, 'debug').mockImplementation(() => undefined);
     jest.spyOn(console, 'info').mockImplementation(() => undefined);
@@ -520,6 +524,78 @@ describe('UpdateCycle', () => {
         'resource scan failed',
         expect.objectContaining({ region: US_WEST_2, error: 'ThrottlingException' }),
       );
+    });
+  });
+
+  describe('run record', () => {
+    /** The one record the cycle wrote, parsed from the parameter value it sent. */
+    function recordedRuns(): RecordedRun[] {
+      return ssmMock.commandCalls(PutParameterCommand).map((call) => {
+        return parseRecordedRun(call.args[0].input.Value);
+      });
+    }
+
+    it('records a cycle with nothing to update as succeeded with no resources', async () => {
+      taggingMock.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+
+      await buildUpdaterParts().cycle.run();
+
+      const [record] = recordedRuns();
+      expect(ssmMock.commandCalls(PutParameterCommand)[0].args[0].input).toMatchObject({
+        Name:      testConfig.lastRunParameter,
+        Type:      'String',
+        Overwrite: true,
+      });
+      expect(record).toMatchObject({ outcome: 'succeeded', attempted: 0, failed: 0 });
+      expect(record).not.toHaveProperty('error');
+      expect(Number.isNaN(Date.parse(record.finishedAt))).toBe(false);
+    });
+
+    it('records a cycle in which some updates failed as succeeded with the counts', async () => {
+      taggingMock.on(GetResourcesCommand).resolves({
+        ResourceTagMappingList: [lambdaWithType('code'), lambdaWithType('code', 'arn:aws:lambda:us-east-1:123456789012:function:admin-api')],
+      });
+      const { cycle, codeUpdater } = buildUpdaterParts();
+      jest.mocked(codeUpdater.advanceIfStale).mockRejectedValueOnce(new Error('UpdateFunctionCode failed'));
+
+      await cycle.run();
+
+      expect(recordedRuns()).toMatchObject([{ outcome: 'succeeded', attempted: 2, failed: 1 }]);
+    });
+
+    it('records a cycle in which every update failed as failed, with the message, and still throws', async () => {
+      taggingMock.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [lambdaWithType('code')] });
+      const { cycle, codeUpdater } = buildUpdaterParts();
+      jest.mocked(codeUpdater.advanceIfStale).mockRejectedValueOnce(new Error('UpdateFunctionCode failed'));
+
+      await expect(cycle.run()).rejects.toThrow('all 1 resource updates failed');
+
+      expect(recordedRuns()).toMatchObject([
+        { outcome: 'failed', attempted: 1, failed: 1, error: 'all 1 resource updates failed' },
+      ]);
+    });
+
+    it('records a cycle whose scan failed as failed and still throws', async () => {
+      taggingMock.on(GetResourcesCommand).rejects(new Error('ThrottlingException'));
+
+      await expect(buildUpdaterParts().cycle.run()).rejects.toThrow('ThrottlingException');
+
+      expect(recordedRuns()).toMatchObject([{ outcome: 'failed', attempted: 0, failed: 0, error: 'ThrottlingException' }]);
+    });
+
+    it('writes one record per run, whether it succeeds or fails', async () => {
+      taggingMock.on(GetResourcesCommand).rejects(new Error('ThrottlingException'));
+
+      await expect(buildUpdaterParts().cycle.run()).rejects.toThrow();
+
+      expect(ssmMock.commandCalls(PutParameterCommand)).toHaveLength(1);
+    });
+
+    it('completes the cycle when the record cannot be written', async () => {
+      taggingMock.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+      ssmMock.on(PutParameterCommand).rejects(new Error('ThrottlingException'));
+
+      await expect(buildUpdaterParts().cycle.run()).resolves.toBeUndefined();
     });
   });
 });

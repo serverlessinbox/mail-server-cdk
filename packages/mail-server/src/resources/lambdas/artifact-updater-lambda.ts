@@ -2,7 +2,8 @@ import type { IArtifactResolver }                                               
 import { TypeScriptLambda, ServerlessInboxTagKeys,
   rootStackResourceTagConditions, GateOnConditionAspect }                       from '@serverlessinbox/mail-server-cdk-shared';
 import type { RootStack }                                                       from '@serverlessinbox/mail-server-cdk-shared';
-import { PolicyStatement }                                                      from 'aws-cdk-lib/aws-iam';
+import { Grant, PolicyStatement }                                               from 'aws-cdk-lib/aws-iam';
+import type { IStringParameter }                                                from 'aws-cdk-lib/aws-ssm';
 import { Aspects, Aws, Duration }                                               from 'aws-cdk-lib';
 import type { CfnCondition }                                                    from 'aws-cdk-lib';
 import { Construct }                                                            from 'constructs';
@@ -25,6 +26,8 @@ export interface ArtifactUpdaterLambdaProps {
   readonly updateInterval:     Duration;
   /** The scheduled update exists only while this condition holds; the function itself always exists. */
   readonly isTracking: CfnCondition;
+  /** The parameter the updater overwrites with the record of each update cycle. */
+  readonly lastRunParameter: IStringParameter;
 }
 
 /** The timeout of the artifact updater function; the deploy-end trigger's service timeout is derived from it. */
@@ -53,12 +56,14 @@ export class ArtifactUpdaterLambda extends TypeScriptLambda {
         PROJECT:              props.artifactResolver.location.project,
         ROOT_STACK_TAG_VALUE: props.rootStackTagValue,
         ROOT_STACK_ID:        props.rootStackId,
+        LAST_RUN_PARAMETER:   props.lastRunParameter.parameterName,
       },
     });
 
     const rootStack: RootStack = { name: props.rootStackTagValue, id: props.rootStackId };
     // No grant on UI buckets: S3 object writes cannot be scoped by tag, so a bucket's own ARN is the only scope.
     this.grantTagDiscovery();
+    this.grantRunRecord(props.lastRunParameter);
     this.grantLambdaManagementAccess(rootStack);
     this.grantLambdaTagAccess(rootStack);
     this.grantEdgeLambdaAccess(rootStack);
@@ -80,6 +85,15 @@ export class ArtifactUpdaterLambda extends TypeScriptLambda {
         resources: ['*'],
       }),
     );
+  }
+
+  /** Writes the record of each update cycle to the last-run parameter only. */
+  private grantRunRecord(lastRunParameter: IStringParameter): void {
+    Grant.addToPrincipal({
+      grantee:      this,
+      actions:      ['ssm:PutParameter'],
+      resourceArns: [lastRunParameter.parameterArn],
+    });
   }
 
   /** Functions in the deployment region and in us-east-1, where edge functions live. */

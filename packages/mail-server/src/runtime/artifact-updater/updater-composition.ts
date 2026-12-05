@@ -3,6 +3,7 @@ import { CloudFrontClient }                                                     
 import { LambdaClient }                                                         from '@aws-sdk/client-lambda';
 import { ResourceGroupsTaggingAPIClient }                                       from '@aws-sdk/client-resource-groups-tagging-api';
 import { S3Client }                                                             from '@aws-sdk/client-s3';
+import { SSMClient }                                                            from '@aws-sdk/client-ssm';
 import { env, LoggerBuffer, ParentStackStatus, type Region }                    from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 import type { CloudFormationCustomResourceEvent, Context }                      from 'aws-lambda';
 import { setTimeout as sleep }                                                  from 'node:timers/promises';
@@ -20,6 +21,7 @@ import { ScheduledTrigger }                                                     
 import type { TriggerBuilder }                                                  from './triggers/trigger-detector';
 import { UiBucketUpdater }                                                      from './ui-bucket-updater';
 import { UpdateCycle }                                                          from './update-cycle';
+import { UpdateRunRecorder }                                                    from './update-run-recorder';
 import { EDGE_REGION, type RegionClients, RootStackResources,
   type UpdaterClients }                                                         from './updater-clients';
 import type { HttpTriggerEvent }                                                from './updater-event';
@@ -84,6 +86,7 @@ export class UpdaterComposition implements TriggerBuilder {
       deployment,
       edge:       deploymentRegion === EDGE_REGION ? deployment : UpdaterComposition.buildRegionClients(EDGE_REGION),
       cloudFront: new CloudFrontClient({ region: EDGE_REGION }),
+      ssm:        new SSMClient({ region: deploymentRegion }),
     };
   }
 
@@ -120,6 +123,7 @@ export class UpdaterComposition implements TriggerBuilder {
         sleep,
       ),
       new UiBucketUpdater(clients.registryS3, clients.deployment, clients.cloudFront, releases, this.logger),
+      new UpdateRunRecorder(clients.ssm, config.lastRunParameter, this.logger),
     );
   }
 

@@ -15,6 +15,7 @@ export interface Config extends BaseConfig {
   readonly artifactBucketBase: string;
   readonly rootStackTagValue:  string;
   readonly rootStackId:        string;
+  readonly lastRunParameter:   string;
 }
 
 /** The settings that locate a release artifact, which every update path needs. */
@@ -31,5 +32,6 @@ export function load(loader: env.Loader): Config {
     artifactBucketBase: loader.mandatory('ARTIFACT_BUCKET_BASE'),
     rootStackTagValue:  loader.mandatory('ROOT_STACK_TAG_VALUE'),
     rootStackId:        loader.mandatory('ROOT_STACK_ID'),
+    lastRunParameter:   loader.mandatory('LAST_RUN_PARAMETER'),
   };
 }

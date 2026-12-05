@@ -6,6 +6,7 @@ import {
   type ResourceTagMapping,
 }                                                                               from '@aws-sdk/client-resource-groups-tagging-api';
 import type { S3Client }                                                        from '@aws-sdk/client-s3';
+import type { SSMClient }                                                       from '@aws-sdk/client-ssm';
 import { ServerlessInboxTagKeys, toRegion, type Region }                        from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
 
 /** Lambda@Edge functions and the CloudFront API live in this region regardless of the deployment region. */
@@ -29,6 +30,8 @@ export interface UpdaterClients {
   /** The same instance as `deployment` when the deployment region is the edge region. */
   readonly edge:       RegionClients;
   readonly cloudFront: CloudFrontClient;
+  /** Writes the record of each update cycle to the last-run parameter, in the deployment region. */
+  readonly ssm: SSMClient;
 }
 
 /**

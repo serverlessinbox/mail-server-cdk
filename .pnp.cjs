@@ -189,6 +189,10 @@ const RAW_RUNTIME_STATE =
       "npm:3.1132.0"\
     ],\
     [\
+      "@aws-sdk/client-ssm",\
+      "npm:3.1132.0"\
+    ],\
+    [\
       "@aws-sdk/core",\
       "npm:3.978.0"\
     ],\
@@ -3659,6 +3663,23 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
+    ["@aws-sdk/client-ssm", [\
+      ["npm:3.1132.0", {\
+        "packageLocation": "../../../../../.yarn/berry/cache/@aws-sdk-client-ssm-npm-3.1132.0-c1f3b5ed77-10c0.zip/node_modules/@aws-sdk/client-ssm/",\
+        "packageDependencies": [\
+          ["@aws-sdk/client-ssm", "npm:3.1132.0"],\
+          ["@aws-sdk/core", "npm:3.978.0"],\
+          ["@aws-sdk/credential-provider-node", "npm:3.972.83"],\
+          ["@aws-sdk/types", "npm:3.974.5"],\
+          ["@smithy/core", "npm:3.34.1"],\
+          ["@smithy/fetch-http-handler", "npm:5.8.0"],\
+          ["@smithy/node-http-handler", "npm:4.12.1"],\
+          ["@smithy/types", "npm:4.18.0"],\
+          ["tslib", "npm:2.8.1"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
     ["@aws-sdk/core", [\
       ["npm:3.978.0", {\
         "packageLocation": "../../../../../.yarn/berry/cache/@aws-sdk-core-npm-3.978.0-c425898683-10c0.zip/node_modules/@aws-sdk/core/",\
@@ -5894,6 +5915,7 @@ const RAW_RUNTIME_STATE =
           ["@aws-sdk/client-route-53", "npm:3.1132.0"],\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
           ["@aws-sdk/client-sfn", "npm:3.1132.0"],\
+          ["@aws-sdk/client-ssm", "npm:3.1132.0"],\
           ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/mail-server", "virtual:964d5eed898cce8021c7f31dac625a7f521c89c8ec9bdce94d8c6ad29c80cc6cda1f09a37a509c933d2f6f5932b95f06058d03a77e598207a32d551eaffba083#workspace:packages/mail-server"],\
@@ -5949,6 +5971,7 @@ const RAW_RUNTIME_STATE =
           ["@aws-sdk/client-route-53", "npm:3.1132.0"],\
           ["@aws-sdk/client-s3", "npm:3.1132.0"],\
           ["@aws-sdk/client-sfn", "npm:3.1132.0"],\
+          ["@aws-sdk/client-ssm", "npm:3.1132.0"],\
           ["@serverlessinbox/artifact-registry", "npm:0.3.7"],\
           ["@serverlessinbox/artifact-registry-cdk", "virtual:52d8923cd04c572a325602282c57d5f36c36c624be7029defd37f07b31b2a5f8f8f357e9df87eef15ddd1bf253a77b242019dcebdec24c56ef85de3bb0ad1caf#npm:0.3.0"],\
           ["@serverlessinbox/mail-server", "workspace:packages/mail-server"],\
