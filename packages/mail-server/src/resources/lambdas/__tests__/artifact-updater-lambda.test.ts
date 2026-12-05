@@ -129,13 +129,6 @@ describe('ArtifactUpdaterLambda', () => {
       }
     });
 
-    it('grants the role to invoke the function itself', () => {
-      template.hasResourceProperties('AWS::Lambda::Permission', {
-        Action:       'lambda:InvokeFunction',
-        FunctionName: { 'Fn::GetAtt': [updaterLogicalId, 'Arn'] },
-        Principal:    { 'Fn::GetAtt': [roleLogicalId, 'Arn'] },
-      });
-    });
   });
 
   describe('update schedule', () => {

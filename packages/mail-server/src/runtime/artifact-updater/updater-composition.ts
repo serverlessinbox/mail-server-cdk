@@ -16,7 +16,6 @@ import { LambdaCodeUpdater }                                                    
 import { LambdaFunctionCode }                                                   from './lambda-code/lambda-function-code';
 import { ReleaseArtifacts }                                                     from './release-artifacts';
 import { CfnTrigger }                                                           from './triggers/cfn-trigger';
-import { HttpTrigger }                                                          from './triggers/http-trigger';
 import { ScheduledTrigger }                                                     from './triggers/scheduled-trigger';
 import type { TriggerBuilder }                                                  from './triggers/trigger-detector';
 import { UiBucketUpdater }                                                      from './ui-bucket-updater';
@@ -24,7 +23,6 @@ import { UpdateCycle }                                                          
 import { UpdateRunRecorder }                                                    from './update-run-recorder';
 import { EDGE_REGION, type RegionClients, RootStackResources,
   type UpdaterClients }                                                         from './updater-clients';
-import type { HttpTriggerEvent }                                                from './updater-event';
 import type { ReadyUpdater, UpdaterRuntime }                                    from './updater-runtime';
 
 /**
@@ -61,16 +59,6 @@ export class UpdaterComposition implements TriggerBuilder {
       new ParentStackStatus(this.runtime.cloudFormation),
       this.runtime.error,
       this.runtime.config.serviceName,
-    );
-  }
-
-  public httpTrigger(event: HttpTriggerEvent): HttpTrigger {
-    return new HttpTrigger(
-      event,
-      () => this.deploymentLambda(),
-      this.runtime.config.functionName,
-      this.logger,
-      this.runtime.error,
     );
   }
 
@@ -125,10 +113,6 @@ export class UpdaterComposition implements TriggerBuilder {
       new UiBucketUpdater(clients.registryS3, clients.deployment, clients.cloudFront, releases, this.logger),
       new UpdateRunRecorder(clients.ssm, config.lastRunParameter, this.logger),
     );
-  }
-
-  private deploymentLambda(): LambdaClient {
-    return this.ready().clients.deployment.lambda;
   }
 
   private ready(): ReadyUpdater {

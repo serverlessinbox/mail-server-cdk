@@ -20,7 +20,6 @@ import {
   deployEndTriggerEvent,
   fakeLambdaContext,
   GOOD_ENVIRONMENT as SHARED_ENVIRONMENT,
-  httpApiEvent,
 }                                                                               from './updater-helpers';
 
 jest.mock('https', () => ({
@@ -113,14 +112,6 @@ describe('artifact-updater handler', () => {
       expect(fakes.tagging.calls()).toHaveLength(0);
     });
 
-    it('routes an HTTP API trigger request to the HTTP trigger, which starts the update and answers 202', async () => {
-      const { result } = await invoke(httpApiEvent('POST', '/artifact-updates/trigger'), GOOD_ENVIRONMENT, (arranged) =>
-        arranged.lambda.on(arranged.lambdaSdk.InvokeCommand).resolves({}),
-      );
-
-      expect(result).toMatchObject({ statusCode: 202 });
-    });
-
     it('routes any other event to the scheduled trigger, which runs the update cycle', async () => {
       const { fakes } = await invoke({}, GOOD_ENVIRONMENT, (arranged) =>
         arranged.tagging.on(arranged.taggingSdk.GetResourcesCommand).resolves({ ResourceTagMappingList: [] }),
@@ -137,18 +128,6 @@ describe('artifact-updater handler', () => {
       );
 
       expect(console.info).toHaveBeenCalledWith(...tracedStart());
-    });
-
-    it('flushes it when an HTTP API request cannot start the update', async () => {
-      await invoke(httpApiEvent('POST', '/artifact-updates/trigger'), GOOD_ENVIRONMENT, (arranged) =>
-        arranged.lambda.on(arranged.lambdaSdk.InvokeCommand).rejects(new Error('AccessDeniedException')),
-      );
-
-      expect(console.debug).toHaveBeenCalledWith('http trigger received', {
-        method:  'POST',
-        path:    '/artifact-updates/trigger',
-        service: 'artifact-updater',
-      });
     });
 
     it('rejects with the failure and flushes the buffered trace when an other event fails unexpectedly', async () => {

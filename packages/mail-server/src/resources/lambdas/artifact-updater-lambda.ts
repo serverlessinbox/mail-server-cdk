@@ -71,7 +71,6 @@ export class ArtifactUpdaterLambda extends TypeScriptLambda {
     this.grantCloudFrontTagAccess(rootStack);
     this.grantArtifactReleaseAccess(props.artifactBucketBase, props.artifactResolver.location.project);
     this.grantParentStackStatusRead();
-    this.grantSelfInvoke();
 
     const schedule = new ArtifactUpdateSchedule(this, 'update-schedule', { target: this, interval: props.updateInterval });
     Aspects.of(schedule).add(new GateOnConditionAspect(props.isTracking));
@@ -163,13 +162,6 @@ export class ArtifactUpdaterLambda extends TypeScriptLambda {
         resources: [Aws.STACK_ID],
       }),
     );
-  }
-
-  private grantSelfInvoke(): void {
-    this.addPermission('self-invoke', {
-      principal: this.grantPrincipal,
-      action:    'lambda:InvokeFunction',
-    });
   }
 
   /**

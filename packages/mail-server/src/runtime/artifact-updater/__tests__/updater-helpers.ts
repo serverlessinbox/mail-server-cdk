@@ -24,7 +24,6 @@ import { UpdateCycle }                                                          
 import { UpdateRunRecorder }                                                    from '../update-run-recorder';
 import { EDGE_REGION, type RegionClients, RootStackResources,
   type UpdaterClients }                                                         from '../updater-clients';
-import type { HttpTriggerEvent }                                                from '../updater-event';
 import {
   toArtifactBucketName,
   toArtifactName,
@@ -275,7 +274,7 @@ export function deployEndTriggerEvent(requestType: 'Create' | 'Update' | 'Delete
 }
 
 /** An API Gateway v2 request with every field the gateway sends, for the given method and path. */
-export function httpApiEvent(method: string, path: string): HttpTriggerEvent {
+export function httpApiEvent(method: string, path: string): APIGatewayProxyEventV2 {
   const event: APIGatewayProxyEventV2 = {
     version:         '2.0',
     routeKey:        `${method} ${path}`,
