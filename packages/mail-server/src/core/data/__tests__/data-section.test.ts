@@ -69,4 +69,15 @@ describe('DataSection', () => {
       expect(section.node.tryFindChild(childId)).toBeDefined();
     }
   });
+
+  it('exposes as its failed audit events the dead-letter queue the audit-events queue redrives to', () => {
+    const { stack } = newDeployerTestStack();
+    const section   = synthSection(stack);
+
+    const failedRef = (stack.resolve(section.failedAuditEvents.queueUrl) as { Ref: string }).Ref;
+
+    expect(Object.keys(Template.fromStack(stack).findResources('AWS::SQS::Queue', {
+      Properties: { RedrivePolicy: { deadLetterTargetArn: { 'Fn::GetAtt': [failedRef, 'Arn'] } } },
+    }))).toHaveLength(1);
+  });
 });

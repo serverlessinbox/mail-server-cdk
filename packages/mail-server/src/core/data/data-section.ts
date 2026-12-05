@@ -7,6 +7,7 @@ import { Construct }                                               from 'constru
 
 import type { IDataBlobStore }                                     from '../../resources/buckets/data-blob-store';
 import type { IAuditEventsQueue }                                  from '../../resources/queues/audit-events-queue';
+import type { IDeadLetterQueueAdmin }                              from '../../resources/queues/dead-letter-queue';
 import type { IAuditLogTable }                                     from '../../resources/tables/data-audit-log-table';
 import type { IChangelogTable }                                    from '../../resources/tables/data-changelog-table';
 import type { IConfigTable }                                       from '../../resources/tables/data-config-table';
@@ -48,6 +49,7 @@ export class DataSection extends Construct {
   public readonly blobStore: IDataBlobStore;
   public readonly blobStoreBucket: IBucket;
   public readonly auditEventsQueue: IAuditEventsQueue;
+  public readonly failedAuditEvents: IDeadLetterQueueAdmin;
 
   constructor(scope: Construct, id: string, props: DataSectionProps) {
     super(scope, id);
@@ -85,6 +87,7 @@ export class DataSection extends Construct {
       queueEncryption:  props.queueEncryption,
     });
 
-    this.auditEventsQueue = auditWriting.auditEventsQueue;
+    this.auditEventsQueue  = auditWriting.auditEventsQueue;
+    this.failedAuditEvents = auditWriting.failedAuditEvents;
   }
 }

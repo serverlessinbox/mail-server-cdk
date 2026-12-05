@@ -7,6 +7,7 @@ import { Construct }                                                from 'constr
 
 import { BlobStore }                                                from '../../resources/buckets/blob-store';
 import { SesReceiptForwarderLambda }                                from '../../resources/lambdas/ses-receipt-forwarder-lambda';
+import type { IDeadLetterQueueAdmin }                               from '../../resources/queues/dead-letter-queue';
 import { EmailProcessingQueue, type IEmailProcessingQueueConsumer } from '../../resources/queues/email-processing-queue';
 
 /** Inputs of {@link SesRules}: where received email is stored and how it is queued for processing. */
@@ -31,6 +32,8 @@ export class SesRules extends Construct {
   readonly ruleSet: IReceiptRuleSet;
   /** Send/consume handle to the email-processing queue this construct creates. */
   readonly emailProcessingQueue: IEmailProcessingQueueConsumer;
+  /** Administration of the inbound-mail notifications that failed on the email-processing queue. */
+  readonly failedInboundMail: IDeadLetterQueueAdmin;
 
   constructor(scope: Construct, id: string, props: SesRulesProps) {
     super(scope, id);
@@ -40,6 +43,7 @@ export class SesRules extends Construct {
       encryption: props.queueEncryption,
     });
     this.emailProcessingQueue = emailProcessingQueue;
+    this.failedInboundMail    = emailProcessingQueue.deadLetters;
 
     // SES's SNS action has a hard 150 KB limit on the inbound email, so the notification goes
     // through a forwarder Lambda that enqueues it on SQS instead.

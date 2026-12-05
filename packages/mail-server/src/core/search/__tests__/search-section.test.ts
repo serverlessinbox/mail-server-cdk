@@ -62,6 +62,15 @@ describe('SearchSection', () => {
     expect(synthSection(stack).indexer).toBeInstanceOf(TantivyIndexerLambda);
   });
 
+  it('exposes as its failed search indexing the one queue the section creates', () => {
+    const { stack } = newDeployerTestStack();
+    const section   = synthSection(stack);
+
+    const failedRef = (stack.resolve(section.failedSearchIndexing.queueUrl) as { Ref: string }).Ref;
+
+    expect(Object.keys(Template.fromStack(stack).findResources('AWS::SQS::Queue'))).toEqual([failedRef]);
+  });
+
   it('keeps its child at the id the group node used', () => {
     const { stack } = newDeployerTestStack();
 

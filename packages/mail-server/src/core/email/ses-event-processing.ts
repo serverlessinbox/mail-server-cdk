@@ -5,8 +5,9 @@ import { Construct }                                                from 'constr
 
 import type { IStateChangeFanout, IStateChangeSource }              from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                                      from '../../resources/buckets/data-blob-store';
-import { SesEventProcessorLambda }                                  from '../../resources/lambdas/ses-event-processor-lambda';
+import { SesEventProcessorLambda, type ISesEventReplayTarget }      from '../../resources/lambdas/ses-event-processor-lambda';
 import type { IAuditEventsQueue }                                   from '../../resources/queues/audit-events-queue';
+import type { IDeadLetterQueueAdmin }                               from '../../resources/queues/dead-letter-queue';
 import { SesEventDeadLetterQueue }                                  from '../../resources/queues/ses-event-dead-letter-queue';
 import type { IChangelogTable }                                     from '../../resources/tables/data-changelog-table';
 import type { IMailFeedbackTable }                                  from '../../resources/tables/data-mail-feedback-table';
@@ -34,6 +35,10 @@ export interface SesEventProcessingProps {
  */
 export class SesEventProcessing extends Construct {
   public readonly sesConfigSetName: string;
+  /** Administration of the SES events that failed in the processor. */
+  public readonly failedSesEvents: IDeadLetterQueueAdmin;
+  /** The processor function, as the handle the admin API replays failed events through. */
+  public readonly sesEventReplay: ISesEventReplayTarget;
   private readonly stateChangeSource: IStateChangeSource;
 
   constructor(scope: Construct, id: string, props: SesEventProcessingProps) {
@@ -67,7 +72,7 @@ export class SesEventProcessing extends Construct {
       },
     });
 
-    this.stateChangeSource = new SesEventProcessorLambda(this, 'ses-event-processor', {
+    const sesEventProcessor = new SesEventProcessorLambda(this, 'ses-event-processor', {
       itemTable:         props.itemTable,
       changelogTable:    props.changelogTable,
       mailFeedbackTable: props.mailFeedbackTable,
@@ -78,6 +83,9 @@ export class SesEventProcessing extends Construct {
       deadLetterQueue:   sesEventDeadLetterQueue,
       artifactResolver:  props.artifactResolver,
     });
+    this.stateChangeSource = sesEventProcessor;
+    this.sesEventReplay    = sesEventProcessor;
+    this.failedSesEvents   = sesEventDeadLetterQueue;
   }
 
   public enableStateChangeFanout(stateChangeFanout: IStateChangeFanout): void {

@@ -8,7 +8,10 @@ import { Construct }                                   from 'constructs';
 import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                         from '../../resources/buckets/data-blob-store';
 import { EmailProcessorLambda }                        from '../../resources/lambdas/email-processor-lambda';
+import type { ISesEventReplayTarget }                  from '../../resources/lambdas/ses-event-processor-lambda';
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
+import type { IDeadLetterQueueAdmin }                  from '../../resources/queues/dead-letter-queue';
+import type { IEmailProcessingQueue }                  from '../../resources/queues/email-processing-queue';
 import type { IEmailSendingQueue }                     from '../../resources/queues/email-sending-queue';
 import type { IChangelogTable }                        from '../../resources/tables/data-changelog-table';
 import type { IMailFeedbackTable }                     from '../../resources/tables/data-mail-feedback-table';
@@ -49,6 +52,11 @@ export class EmailSection extends Construct {
   public readonly sesRuleSet: IReceiptRuleSet;
   public readonly submissionQueue: IEmailSendingQueue;
   public readonly mailLogTable: IMailLogTable;
+  public readonly processingQueue: IEmailProcessingQueue;
+  public readonly failedInboundMail: IDeadLetterQueueAdmin;
+  public readonly failedOutboundMail: IDeadLetterQueueAdmin;
+  public readonly failedSesEvents: IDeadLetterQueueAdmin;
+  public readonly sesEventReplay: ISesEventReplayTarget;
 
   private readonly sesEventProcessing: SesEventProcessing;
   private readonly emailSending: EmailSending;
@@ -102,10 +110,15 @@ export class EmailSection extends Construct {
       systemSenderAddress:  props.systemSenderAddress,
     });
 
-    this.sesConfigSetName = this.sesEventProcessing.sesConfigSetName;
-    this.sesRuleSetName   = sesRules.ruleSetName;
-    this.sesRuleSet       = sesRules.ruleSet;
-    this.submissionQueue  = this.emailSending.submissionQueue;
+    this.sesConfigSetName   = this.sesEventProcessing.sesConfigSetName;
+    this.sesRuleSetName     = sesRules.ruleSetName;
+    this.sesRuleSet         = sesRules.ruleSet;
+    this.submissionQueue    = this.emailSending.submissionQueue;
+    this.processingQueue    = sesRules.emailProcessingQueue;
+    this.failedInboundMail  = sesRules.failedInboundMail;
+    this.failedOutboundMail = this.emailSending.failedOutboundMail;
+    this.failedSesEvents    = this.sesEventProcessing.failedSesEvents;
+    this.sesEventReplay     = this.sesEventProcessing.sesEventReplay;
   }
 
   /** Hands the state changes of each Lambda that records changelog state to the state-change fan-out. */

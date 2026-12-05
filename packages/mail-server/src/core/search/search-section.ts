@@ -5,6 +5,7 @@ import { Construct }                        from 'constructs';
 
 import type { IDataBlobStore }              from '../../resources/buckets/data-blob-store';
 import type { ITantivyIndexer }             from '../../resources/lambdas/tantivy-indexer-lambda';
+import type { IDeadLetterQueueAdmin }       from '../../resources/queues/dead-letter-queue';
 import type { IChangelogTable }             from '../../resources/tables/data-changelog-table';
 import type { IDataTable }                  from '../../resources/tables/data-tables';
 
@@ -30,6 +31,8 @@ export interface SearchSectionProps {
 export class SearchSection extends Construct {
   /** The search indexer function, for the JMAP API to invoke when one account's index is due. */
   public readonly indexer: ITantivyIndexer;
+  /** Administration of the failed search-indexing runs. */
+  public readonly failedSearchIndexing: IDeadLetterQueueAdmin;
 
   constructor(scope: Construct, id: string, props: SearchSectionProps) {
     super(scope, id);
@@ -44,6 +47,7 @@ export class SearchSection extends Construct {
       queueEncryption:  props.queueEncryption,
     });
 
-    this.indexer = tantivySearch.indexer;
+    this.indexer              = tantivySearch.indexer;
+    this.failedSearchIndexing = tantivySearch.failedSearchIndexing;
   }
 }

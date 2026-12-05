@@ -5,6 +5,7 @@ import { Construct }                                        from 'constructs';
 import type { IStateChangeFanout, IStateChangeSource }      from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                              from '../../resources/buckets/data-blob-store';
 import { EmailSenderLambda }                                from '../../resources/lambdas/email-sender-lambda';
+import type { IDeadLetterQueueAdmin }                       from '../../resources/queues/dead-letter-queue';
 import { EmailSendingQueue, type IEmailSendingQueue }       from '../../resources/queues/email-sending-queue';
 import type { IChangelogTable }                             from '../../resources/tables/data-changelog-table';
 import type { IDataTable }                                  from '../../resources/tables/data-tables';
@@ -31,6 +32,8 @@ export interface EmailSendingProps {
 export class EmailSending extends Construct {
   /** Send access to the email-submissions queue; grant methods only, no raw SQS object. */
   public readonly submissionQueue: IEmailSendingQueue;
+  /** Administration of the outgoing messages that failed on the email-submissions queue. */
+  public readonly failedOutboundMail: IDeadLetterQueueAdmin;
   private readonly stateChangeSource: IStateChangeSource;
 
   constructor(scope: Construct, id: string, props: EmailSendingProps) {
@@ -40,7 +43,8 @@ export class EmailSending extends Construct {
     const submissionQueue = new EmailSendingQueue(this, 'email-submissions-queue', {
       encryption: props.queueEncryption,
     });
-    this.submissionQueue = submissionQueue;
+    this.submissionQueue    = submissionQueue;
+    this.failedOutboundMail = submissionQueue.deadLetters;
 
     this.stateChangeSource = new EmailSenderLambda(this, 'email-sender', {
       configTable:      props.configTable,

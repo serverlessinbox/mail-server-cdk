@@ -48,6 +48,10 @@ function newSection(stack: Stack): EmailSection {
   });
 }
 
+function refOf(stack: Stack, token: string): string {
+  return (stack.resolve(token) as { Ref: string }).Ref;
+}
+
 function componentTagsUnder(section: EmailSection): string[] {
   return section.node.findAll()
     .filter((child): child is CfnResource => CfnResource.isCfnResource(child) && TagManager.isTaggable(child))
@@ -92,5 +96,36 @@ describe('EmailSection', () => {
       },
     });
     expect(Object.keys(publishing)).toHaveLength(3);
+  });
+
+  it('exposes the dead-letter queue each inbound and outbound queue redrives to, and the queue it belongs to', () => {
+    const { stack } = newDeployerTestStack();
+    const section   = newSection(stack);
+    const template  = Template.fromStack(stack);
+
+    const redrivingTo = (deadLetterUrl: string): string[] => Object.keys(template.findResources('AWS::SQS::Queue', {
+      Properties: { RedrivePolicy: { deadLetterTargetArn: { 'Fn::GetAtt': [refOf(stack, deadLetterUrl), 'Arn'] } } },
+    }));
+
+    expect(redrivingTo(section.failedInboundMail.queueUrl)).toEqual([refOf(stack, section.processingQueue.queueUrl)]);
+    expect(redrivingTo(section.failedOutboundMail.queueUrl)).toEqual([refOf(stack, section.submissionQueue.queueUrl)]);
+  });
+
+  it('exposes as its failed SES events the dead-letter queue the processor sends failed runs to', () => {
+    const { stack } = newDeployerTestStack();
+    const section   = newSection(stack);
+
+    expect(Object.keys(Template.fromStack(stack).findResources('AWS::Lambda::EventInvokeConfig', {
+      Properties: { DestinationConfig: { OnFailure: { Destination: { 'Fn::GetAtt': [refOf(stack, section.failedSesEvents.queueUrl), 'Arn'] } } } },
+    }))).toHaveLength(1);
+  });
+
+  it('exposes as its SES event replay the processor function', () => {
+    const { stack } = newDeployerTestStack();
+    const section   = newSection(stack);
+
+    expect(Object.keys(Template.fromStack(stack).findResources('AWS::Lambda::Function', {
+      Properties: { Environment: { Variables: Match.objectLike({ SES_EVENT_TOPIC_ARN: Match.anyValue() }) } },
+    }))).toContain(refOf(stack, section.sesEventReplay.functionName));
   });
 });
