@@ -6,7 +6,8 @@
  * the dead-letter destination). The statement each grant renders is pinned by the resource that owns it.
  */
 
-import { Template }                                                             from 'aws-cdk-lib/assertions';
+import { Match, Template }                                                      from 'aws-cdk-lib/assertions';
+import { Role, ServicePrincipal }                                               from 'aws-cdk-lib/aws-iam';
 import type { Grant, IGrantable }                                               from 'aws-cdk-lib/aws-iam';
 
 import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
@@ -114,6 +115,25 @@ describe('SesEventProcessorLambda', () => {
       DestinationConfig:        { OnFailure: { Destination: DEAD_LETTER_QUEUE_ARN } },
     });
     template.resourceCountIs('AWS::Lambda::EventSourceMapping', 0);
+  });
+
+  it('grantReplay gives a grantee lambda:InvokeFunction on the processor ARN alone, with no version or alias resource', () => {
+    const { lambda, stack } = synthesize();
+    const grantee           = new Role(stack, 'replayer', { assumedBy: new ServicePrincipal('lambda.amazonaws.com') });
+
+    const processorArn: unknown = stack.resolve(lambda.functionArn);
+    const granteeName: unknown  = stack.resolve(grantee.roleName);
+
+    lambda.grantReplay(grantee);
+
+    Template.fromStack(stack).hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayEquals([
+          { Effect: 'Allow', Action: 'lambda:InvokeFunction', Resource: processorArn },
+        ]),
+      },
+      Roles: [granteeName],
+    });
   });
 
   it('enableStateChangeFanout sets WEBSOCKET_BROADCAST_FUNCTION_NAME and lets the state-change fan-out grant itself invokable', () => {

@@ -1,5 +1,7 @@
 import type { IArtifactResolver }                      from '@serverlessinbox/artifact-registry-cdk';
 import { GoLambda }                                    from '@serverlessinbox/mail-server-cdk-shared';
+import { Grant }                                       from 'aws-cdk-lib/aws-iam';
+import type { IGrantable }                             from 'aws-cdk-lib/aws-iam';
 import { CfnEventInvokeConfig }                        from 'aws-cdk-lib/aws-lambda';
 import { Duration }                                    from 'aws-cdk-lib';
 import { Construct }                                   from 'constructs';
@@ -29,13 +31,20 @@ export interface SesEventProcessorLambdaProps {
   readonly artifactResolver:  IArtifactResolver;
 }
 
+/** The processor as a function a grantee may invoke to replay a failed SES event. */
+export interface ISesEventReplayTarget {
+  readonly functionName: string;
+  /** Lets the grantee invoke this one function, and no other. */
+  grantReplay(grantee: IGrantable): void;
+}
+
 /**
  * Invoked by the SES-notifications topic, one asynchronous invocation per notification. Its invoke
  * configuration retries a failed run twice and then sends the event to the dead-letter queue. Owns the
  * topic subscription, the invoke configuration and the send grant on the dead-letter queue; no other
  * construct wires this Lambda to them.
  */
-export class SesEventProcessorLambda extends GoLambda implements IStateChangeSource {
+export class SesEventProcessorLambda extends GoLambda implements IStateChangeSource, ISesEventReplayTarget {
   constructor(scope: Construct, id: string, props: SesEventProcessorLambdaProps) {
     super(scope, id, {
       lambdaId:         'sqs-ses-event-processor',
@@ -75,6 +84,10 @@ export class SesEventProcessorLambda extends GoLambda implements IStateChangeSou
         },
       },
     });
+  }
+
+  public grantReplay(grantee: IGrantable): void {
+    Grant.addToPrincipal({ grantee, actions: ['lambda:InvokeFunction'], resourceArns: [this.functionArn] });
   }
 
   public enableStateChangeFanout(stateChangeFanout: IStateChangeFanout): void {
