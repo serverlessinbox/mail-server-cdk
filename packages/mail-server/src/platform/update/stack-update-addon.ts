@@ -14,6 +14,7 @@ import type { IDataTable }                          from '../../resources/tables
 
 import { DEFAULT_DIST_TAG }                         from './default-dist-tag';
 import { TemplateVersionParam }                     from './template-version-param';
+import { UpdaterRegistry }                          from './updater-registry';
 
 /** Inputs of `StackUpdateAddon`, as threaded in by `StackUpdateAddonProvider`. */
 export interface StackUpdateAddonProps {
@@ -87,11 +88,15 @@ export class StackUpdateAddon extends Construct implements IAdminApiAddon {
       pointerBucket,
       pointerKey,
       templateUrlTemplate,
-      auditEventsQueue: props.auditEventsQueue,
+      auditEventsQueue:   props.auditEventsQueue,
+      artifactBucketBase: artifactLocation.bucketBase,
+      artifactProject:    artifactLocation.project,
+      artifactDistTag:    props.distTag ?? DEFAULT_DIST_TAG,
+      updater:            UpdaterRegistry.of(this).find(props.artifactResolver),
     });
 
     this.routeSpec = {
-      basePath: '/stack-update',
+      basePath: '/updates',
       methods:  [HttpMethod.POST],
       handler:  lambdaConstruct,
     };

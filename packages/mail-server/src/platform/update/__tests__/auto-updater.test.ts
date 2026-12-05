@@ -185,12 +185,12 @@ describe('AutoUpdater', () => {
   });
 
   describe('createAdminApiAddons', () => {
-    it('returns one addon for the admin API', () => {
+    it('returns no addons, so the updater is not mounted on the admin API', () => {
       const { stack, autoUpdater } = build();
       // cast: AutoUpdater does not read the context, so an empty one stands in for the shared tables.
       const addons = autoUpdater.createAdminApiAddons(stack, {} as AdminApiAddonContext);
 
-      expect(addons).toHaveLength(1);
+      expect(addons).toHaveLength(0);
     });
   });
 });

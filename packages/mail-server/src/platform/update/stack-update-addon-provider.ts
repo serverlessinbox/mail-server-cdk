@@ -15,6 +15,8 @@ export interface StackUpdateAddonProviderProps {
    * location (bucket base and project) also determines where the release pointer and the template
    * URL are read from. Pass the resolver your MailServer uses, so the Lambda ships at the same
    * artifact version as the rest of the MailServer.
+   *
+   * Pass the `AutoUpdater` here to let the Updates service start it.
    */
   readonly artifactResolver: IArtifactResolver;
 
@@ -40,7 +42,7 @@ export interface StackUpdateAddonProviderProps {
 
 /**
  * Enables human-gated CloudFormation ChangeSet operations in the Admin API: it mounts the
- * stack-update Lambda on `POST /stack-update/{proxy+}` behind the Admin API's authorizer and tells
+ * stack-update Lambda on `POST /updates/{proxy+}` behind the Admin API's authorizer and tells
  * the Admin UI that stack updates are available (`stackUpdate.available` in its config).
  *
  * Pass an instance in `MailServerProps.adminApiAddonProviders`. Nothing is enabled unless it is

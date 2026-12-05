@@ -12,9 +12,9 @@ import type { IAdminApiAddon, AdminApiAddonContext, IAdminApiAddonProvider } fro
 import { createMailServerPinnedResolver }                                    from '../../mail-server-pinned-resolver';
 import { ArtifactUpdaterLambda }                                             from '../../resources/lambdas/artifact-updater-lambda';
 
-import { ArtifactUpdaterAddon }                                              from './artifact-updater-addon';
 import { DEFAULT_DIST_TAG }                                                  from './default-dist-tag';
 import { TrackedUpdateTriggers }                                             from './tracked-update-triggers';
+import { UpdaterRegistry }                                                   from './updater-registry';
 import { UpdaterStatusParameters }                                           from './updater-status-parameters';
 
 /**
@@ -33,7 +33,7 @@ export interface AutoUpdaterProps {
 
   /**
    * How the updater follows new releases. With {@link Granularity.PINNED} the post-deploy trigger
-   * and the schedule are not created, and the updater only runs when invoked from the admin API.
+   * and the schedule are not created, and the updater only runs when started from the Updates service.
    *
    * @default Granularity.MINOR
    */
@@ -59,8 +59,8 @@ export interface AutoUpdaterProps {
  * `granularity`.
  *
  * Unless `granularity` is `'pinned'`, the updater runs after each deploy and on a schedule. The
- * updater Lambda exists in every mode, so it can also be invoked from the admin API: pass this
- * construct in `MailServerProps.adminApiAddonProviders` to expose that.
+ * updater Lambda exists in every mode. The stack-update addon starts it through the Updates service
+ * (`TriggerSelfUpdate`) when this construct is passed to that addon's `artifactResolver` argument.
  */
 export class AutoUpdater extends Construct implements IArtifactResolver, IAdminApiAddonProvider, iam.IGrantable, IUiContentUpdater {
   /**
@@ -113,7 +113,12 @@ export class AutoUpdater extends Construct implements IArtifactResolver, IAdminA
       lastRunParameter: this.statusParameters.lastRunParameter,
     });
     this.updaterFunction = updater;
-    this.grantPrincipal  = updater.grantPrincipal;
+    UpdaterRegistry.of(this).register(this, {
+      updaterFunction:  this.updaterFunction,
+      modeParameter:    this.statusParameters.modeParameter,
+      lastRunParameter: this.statusParameters.lastRunParameter,
+    });
+    this.grantPrincipal = updater.grantPrincipal;
     this.excludeFromAutoUpdate(updater);
 
     this.trackedTriggers = new TrackedUpdateTriggers(this, 'tracked-update-triggers', {
@@ -163,15 +168,14 @@ export class AutoUpdater extends Construct implements IArtifactResolver, IAdminA
   }
 
   /**
-   * Returns the admin API addon backed by the updater Lambda, which lets the updater be invoked
-   * from the admin API. It is only included in the MailServer when this construct is listed in
-   * `MailServerProps.adminApiAddonProviders`.
+   * Returns no admin API addons. The updater is not mounted on the admin API: the stack-update addon
+   * starts it through the Updates service, which finds it by this construct (see the class comment).
    *
-   * @param _scope Unused: the addon is not parented under the scope.
-   * @param _ctx Unused: the addon needs nothing from the shared context.
+   * @param _scope Unused: no addon is created.
+   * @param _ctx Unused: no addon is created.
    */
   createAdminApiAddons(_scope: Construct, _ctx: AdminApiAddonContext): IAdminApiAddon[] {
-    return [new ArtifactUpdaterAddon(this.updaterFunction)];
+    return [];
   }
 
   /**

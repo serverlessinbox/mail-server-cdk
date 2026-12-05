@@ -6,6 +6,7 @@
  * the region it was synthesized in.
  */
 
+import type { IArtifactResolver }                                  from '@serverlessinbox/artifact-registry-cdk';
 import { getAttLogicalId }                                         from '@serverlessinbox/mail-server-cdk-shared/cdk-test-support';
 import { Match, Template }                                         from 'aws-cdk-lib/assertions';
 import * as dynamodb                                               from 'aws-cdk-lib/aws-dynamodb';
@@ -17,7 +18,20 @@ import { routeOf }                                                 from '../../.
 import { AuditEventsQueue }                                        from '../../../resources/queues/audit-events-queue';
 import { DataTable }                                               from '../../../resources/tables/data-tables';
 import { newArtifactResolver, newTestStack, synthesizeOnAdminApi } from '../../__tests__/platform-helpers';
+import { AutoUpdater }                                             from '../auto-updater';
 import { StackUpdateAddon }                                        from '../stack-update-addon';
+
+const ARTIFACT_CONTEXT = {
+  bucketBase: 'test-artifacts',
+  packages:   {
+    'mail-server-go':         { zone: 'regional', version: '1.0.0' },
+    'mail-server-cdk':        { zone: 'regional', version: '1.0.0' },
+    'mail-server-cdk-shared': { zone: 'regional', version: '1.0.0' },
+    'mail-server-cdk-edge':   { zone: 'edge', version: '1.0.0' },
+    'mail-server-admin-ui':   { zone: 'regional', version: '1.0.0' },
+    'mail-server-webmail-ui': { zone: 'regional', version: '1.0.0' },
+  },
+};
 
 const REGION   = { Ref: 'AWS::Region' };
 const STACK_ID = { Ref: 'AWS::StackId' };
@@ -29,13 +43,13 @@ interface SynthesizedAddon {
   readonly template: Template;
 }
 
-function newAddon(stack: Stack, distTag?: string): StackUpdateAddon {
+function newAddon(stack: Stack, distTag?: string, artifactResolver: IArtifactResolver = newArtifactResolver(stack)): StackUpdateAddon {
   return new StackUpdateAddon(stack, 'stack-update-addon', {
     configTable:      new DataTable(dynamodb.Table.fromTableArn(stack, 'config-table', 'arn:aws:dynamodb:us-west-2:123456789012:table/config')),
     auditEventsQueue: new AuditEventsQueue(stack, 'audit-queue', { encryption: { kind: 'aws-managed' } }),
-    artifactResolver: newArtifactResolver(stack),
-    templateName:     'mailbox-standard',
-    templateVersion:  '1.0.0',
+    artifactResolver,
+    templateName:    'mailbox-standard',
+    templateVersion: '1.0.0',
     distTag,
   });
 }
@@ -98,6 +112,26 @@ describe('StackUpdateAddon', () => {
   it('passes its own stack id to the handler as the root stack it prepares change sets for', () => {
     lambdaEnvironment(synthesize().template, { ROOT_STACK_ARN: STACK_ID });
   });
+
+  it('gives the handler the names of the updater when the resolver is an AutoUpdater', () => {
+    const stack = newTestStack('TestStack', undefined, { 'serverlessinbox:artifacts': ARTIFACT_CONTEXT });
+    newAddon(stack, undefined, new AutoUpdater(stack, 'auto-updater'));
+
+    lambdaEnvironment(Template.fromStack(stack), {
+      ROOT_STACK_ARN:                 STACK_ID,
+      ARTIFACT_UPDATER_FUNCTION_NAME: Match.anyValue(),
+      UPDATER_MODE_PARAMETER:         Match.anyValue(),
+      UPDATER_LAST_RUN_PARAMETER:     Match.anyValue(),
+    });
+  });
+
+  it('leaves the names of the updater out when the resolver is not an AutoUpdater', () => {
+    const { template } = synthesize();
+
+    template.resourcePropertiesCountIs('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ ROOT_STACK_ARN: STACK_ID, UPDATER_MODE_PARAMETER: Match.anyValue() }) },
+    }, 0);
+  });
 });
 
 describe('StackUpdateAddon routes', () => {
@@ -109,12 +143,12 @@ describe('StackUpdateAddon routes', () => {
     template = synthesizeOnAdminApi(stack, newAddon(stack));
   });
 
-  it('serves POST /admin/stack-update/{proxy+} behind an authorizer and no other method', () => {
-    const route = routeOf(template, 'POST /admin/stack-update/{proxy+}');
+  it('serves POST /admin/updates/{proxy+} behind an authorizer and no other method', () => {
+    const route = routeOf(template, 'POST /admin/updates/{proxy+}');
 
     expect(route.AuthorizationType).toBe('CUSTOM');
     expect(route.AuthorizerId).toBeDefined();
-    template.resourcePropertiesCountIs('AWS::ApiGatewayV2::Route', { RouteKey: Match.stringLikeRegexp('/stack-update/') }, 1);
+    template.resourcePropertiesCountIs('AWS::ApiGatewayV2::Route', { RouteKey: Match.stringLikeRegexp('/updates/') }, 1);
   });
 
   it('routes that path to the stack-update Lambda', () => {
