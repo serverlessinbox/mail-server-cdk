@@ -23,14 +23,57 @@ import type * as cdk                                                from 'aws-cd
 import type { IStateChangeFanout }                                  from '../../../contracts/state-change-fanout';
 import { DataBlobStore }                                            from '../../buckets/data-blob-store';
 import { AuditEventsQueue }                                         from '../../queues/audit-events-queue';
+import { DeadLetterQueue }                                          from '../../queues/dead-letter-queue';
+import { EmailProcessingQueue }                                     from '../../queues/email-processing-queue';
 import { EmailSendingQueue }                                        from '../../queues/email-sending-queue';
 import { DataChangelogTable }                                       from '../../tables/data-changelog-table';
 import { DataTable }                                                from '../../tables/data-tables';
 import { MailLogTable }                                             from '../../tables/mail-log-table';
-import { AdminApiLambda }                                           from '../admin-api-lambda';
+import { AdminApiLambda, type AdminApiFailedMessages }              from '../admin-api-lambda';
 
 import { expectGrantedOnceTo, fakePatTable }                        from './lambda-wrapper-fakes';
-import { arrangeWrapperStack }                                      from './lambda-wrapper-helpers';
+import { arrangeWrapperStack, onlyLambdaOf }                        from './lambda-wrapper-helpers';
+
+/** The actions a dead-letter queue's sample, redrive and purge grants add up to. */
+const SAMPLE_REDRIVE_PURGE = [
+  'sqs:CancelMessageMoveTask', 'sqs:DeleteMessage', 'sqs:GetQueueAttributes', 'sqs:ListDeadLetterSourceQueues',
+  'sqs:ListMessageMoveTasks', 'sqs:PurgeQueue', 'sqs:ReceiveMessage', 'sqs:StartMessageMoveTask',
+];
+
+/** The actions the sample, delete and purge grants of the SES events queue add up to. */
+const SAMPLE_DELETE_PURGE = [
+  'sqs:DeleteMessage', 'sqs:GetQueueAttributes', 'sqs:ListDeadLetterSourceQueues', 'sqs:ListMessageMoveTasks',
+  'sqs:PurgeQueue', 'sqs:ReceiveMessage',
+];
+
+/** The actions the sample and purge grants of the search-indexing queue add up to. */
+const SAMPLE_PURGE = ['sqs:GetQueueAttributes', 'sqs:ListDeadLetterSourceQueues', 'sqs:ListMessageMoveTasks', 'sqs:PurgeQueue', 'sqs:ReceiveMessage'];
+
+/** One statement of a rendered IAM policy document, as the assertions read it. */
+interface PolicyStatementShape {
+  readonly Action:   string | string[];
+  readonly Resource: unknown;
+}
+
+/** An `AWS::IAM::Policy` resource as the template carries it. */
+interface PolicyResourceShape {
+  readonly Properties: { readonly PolicyDocument: { readonly Statement: PolicyStatementShape[] } };
+}
+
+/** An `AWS::IAM::ManagedPolicy` resource: the roles it is attached to. */
+interface ManagedPolicyResourceShape {
+  readonly Properties: { readonly Roles: unknown };
+}
+
+/** An `AWS::IAM::Role` resource: the managed policies attached to it, when it has any. */
+interface RoleResourceShape {
+  readonly Properties: { readonly ManagedPolicyArns?: unknown };
+}
+
+/** An `AWS::Lambda::Function` resource: the role it runs as. */
+interface LambdaFunctionResourceShape {
+  readonly Properties: { readonly Role: { readonly 'Fn::GetAtt': [string, string] } };
+}
 
 function rootStackIdOf(stack: cdk.Stack): unknown {
   return stack.resolve(StackIdentity.guid);
@@ -42,6 +85,7 @@ describe('AdminApiLambda IAM scoping', () => {
   let patTable: ReturnType<typeof fakePatTable>;
   let itemTableArnOf: unknown;
   let changelogTableArnOf: unknown;
+  let failed: AdminApiFailedMessages;
 
   beforeEach(() => {
     patTable          = fakePatTable('pat-table');
@@ -75,6 +119,24 @@ describe('AdminApiLambda IAM scoping', () => {
     itemTableArnOf      = stack.resolve(itemTable.tableArn);
     changelogTableArnOf = stack.resolve(changelogTable.tableArn);
 
+    const processor = LambdaFunction.fromFunctionArn(
+      stack,
+      'ses-event-processor-ref',
+      'arn:aws:lambda:us-west-2:123456789012:function:ses-event-processor',
+    );
+    failed = {
+      inboundMail:       new DeadLetterQueue(stack, 'failed-inbound-mail', { encryption: { kind: 'aws-managed' } }),
+      inboundMailSource: new EmailProcessingQueue(stack, 'email-processing-queue', { encryption: { kind: 'aws-managed' } }),
+      outboundMail:      new DeadLetterQueue(stack, 'failed-outbound-mail', { encryption: { kind: 'aws-managed' } }),
+      auditEvents:       new DeadLetterQueue(stack, 'failed-audit-events', { encryption: { kind: 'aws-managed' } }),
+      sesEvents:         new DeadLetterQueue(stack, 'failed-ses-events', { encryption: { kind: 'aws-managed' } }),
+      searchIndexing:    new DeadLetterQueue(stack, 'failed-search-indexing', { encryption: { kind: 'aws-managed' } }),
+      sesEventReplay:    {
+        functionName: 'ses-event-processor',
+        grantReplay:  (grantee) => processor.grantInvoke(grantee),
+      },
+    };
+
     lambda = new AdminApiLambda(stack, 'admin-api', {
       configTable,
       itemTable,
@@ -92,7 +154,106 @@ describe('AdminApiLambda IAM scoping', () => {
       sesConfigSetName:    'test-config-set',
       systemSenderAddress: 'noreply@example.com',
       vendorLink:          { vendorAccountIds: [VENDOR_ACCOUNT_ID], stackIdentityTagKey: ServerlessInboxTagKeys.rootStack },
+      failedMessages:      failed,
     });
+  });
+
+  /** The ARN a queue's URL token resolves to, as a grant renders it in the template. */
+  function queueArnOf(queueUrl: string): unknown {
+    return { 'Fn::GetAtt': [(stack.resolve(queueUrl) as { Ref: string }).Ref, 'Arn'] }; // conversion: boundary: a resolved queue URL token is a Ref in the template
+  }
+
+  /** The logical ID of the role the admin API Lambda runs as. */
+  function adminApiRoleIdOf(template: Template): string {
+    const functions = template.findResources('AWS::Lambda::Function') as Record<string, LambdaFunctionResourceShape>; // conversion: boundary: synthesized template JSON read by the assertion
+
+    return functions[onlyLambdaOf(template).logicalId].Properties.Role['Fn::GetAtt'][0];
+  }
+
+  /** The `Ref` the template gives a queue's URL, as the environment carries it. */
+  function refTo(queueUrl: string): { Ref: string } {
+    return { Ref: (stack.resolve(queueUrl) as { Ref: string }).Ref }; // conversion: boundary: a resolved queue URL token is a Ref in the template
+  }
+
+  /** Every statement of every policy document in the template, inline or managed. */
+  function statementsOf(template: Template): PolicyStatementShape[] {
+    const inline  = template.findResources('AWS::IAM::Policy') as Record<string, PolicyResourceShape>; // conversion: boundary: synthesized template JSON read by the assertion
+    const managed = template.findResources('AWS::IAM::ManagedPolicy') as Record<string, PolicyResourceShape>; // conversion: boundary: synthesized template JSON read by the assertion
+
+    return [...Object.values(inline), ...Object.values(managed)]
+      .flatMap((policy) => [...policy.Properties.PolicyDocument.Statement]);
+  }
+
+  /** The sorted, de-duplicated actions the role holds on one resource. */
+  function actionsOn(template: Template, resource: unknown): string[] {
+    const actions = statementsOf(template)
+      .filter((statement) => [statement.Resource].flat().some((candidate) => JSON.stringify(candidate) === JSON.stringify(resource)))
+      .flatMap((statement) => [statement.Action].flat());
+
+    return [...new Set(actions)].sort();
+  }
+
+  it('passes the six failed-message variables, each resolving to the queue or processor it names', () => {
+    expect(onlyLambdaOf(Template.fromStack(stack)).environment).toMatchObject({
+      FAILED_MESSAGES_INBOUND_QUEUE_URL:         refTo(failed.inboundMail.queueUrl),
+      FAILED_MESSAGES_SENDING_QUEUE_URL:         refTo(failed.outboundMail.queueUrl),
+      FAILED_MESSAGES_AUDIT_QUEUE_URL:           refTo(failed.auditEvents.queueUrl),
+      FAILED_MESSAGES_SES_EVENTS_QUEUE_URL:      refTo(failed.sesEvents.queueUrl),
+      FAILED_MESSAGES_SEARCH_INDEXING_QUEUE_URL: refTo(failed.searchIndexing.queueUrl),
+      SES_EVENT_PROCESSOR_FUNCTION_NAME:         'ses-event-processor',
+    });
+  });
+
+  it('grants each dead-letter queue the actions of the operations the admin API runs on it', () => {
+    const template = Template.fromStack(stack);
+
+    expect(actionsOn(template, queueArnOf(failed.inboundMail.queueUrl))).toEqual(SAMPLE_REDRIVE_PURGE);
+    expect(actionsOn(template, queueArnOf(failed.outboundMail.queueUrl))).toEqual(SAMPLE_REDRIVE_PURGE);
+    expect(actionsOn(template, queueArnOf(failed.auditEvents.queueUrl))).toEqual(SAMPLE_REDRIVE_PURGE);
+    expect(actionsOn(template, queueArnOf(failed.sesEvents.queueUrl))).toEqual(SAMPLE_DELETE_PURGE);
+    expect(actionsOn(template, queueArnOf(failed.searchIndexing.queueUrl))).toEqual(SAMPLE_PURGE);
+  });
+
+  it('grants sqs:SendMessage on the incoming-mail source queue and nothing else there', () => {
+    const template = Template.fromStack(stack);
+
+    expect(actionsOn(template, stack.resolve(failed.inboundMailSource.queueArn))).toEqual(['sqs:SendMessage']);
+  });
+
+  it('invokes the SES event processor through lambda:InvokeFunction on its ARN alone', () => {
+    const template = Template.fromStack(stack);
+
+    expect(actionsOn(template, 'arn:aws:lambda:us-west-2:123456789012:function:ses-event-processor')).toEqual(['lambda:InvokeFunction']);
+  });
+
+  it('grants sqs:PurgeQueue on exactly the five dead-letter queues', () => {
+    const template     = Template.fromStack(stack);
+    const purgeTargets = statementsOf(template)
+      .filter((statement) => [statement.Action].flat().includes('sqs:PurgeQueue'))
+      .flatMap((statement) => [statement.Resource].flat());
+
+    expect(purgeTargets).toHaveLength(5);
+    expect(purgeTargets).toEqual(expect.arrayContaining([
+      queueArnOf(failed.inboundMail.queueUrl),
+      queueArnOf(failed.outboundMail.queueUrl),
+      queueArnOf(failed.auditEvents.queueUrl),
+      queueArnOf(failed.sesEvents.queueUrl),
+      queueArnOf(failed.searchIndexing.queueUrl),
+    ]));
+  });
+
+  it('grants sqs:StartMessageMoveTask on exactly three queues: inbound mail, outbound mail and audit events', () => {
+    const template    = Template.fromStack(stack);
+    const moveTargets = statementsOf(template)
+      .filter((statement) => [statement.Action].flat().includes('sqs:StartMessageMoveTask'))
+      .flatMap((statement) => [statement.Resource].flat());
+
+    expect(moveTargets).toHaveLength(3);
+    expect(moveTargets).toEqual(expect.arrayContaining([
+      queueArnOf(failed.inboundMail.queueUrl),
+      queueArnOf(failed.outboundMail.queueUrl),
+      queueArnOf(failed.auditEvents.queueUrl),
+    ]));
   });
 
   it('scopes identity-management SES actions to the identity ARN pattern only', () => {
@@ -500,8 +661,19 @@ describe('AdminApiLambda IAM scoping', () => {
     });
   });
 
-  it('attaches no managed policy, so the admin API role keeps only its inline policy', () => {
-    expect(Template.fromStack(stack).findResources('AWS::IAM::ManagedPolicy')).toEqual({});
+  it('attaches only its overflow managed policies to the admin API role, and only the default logging policy as an AWS-managed one', () => {
+    const template = Template.fromStack(stack);
+    const roleId   = adminApiRoleIdOf(template);
+    const managed  = Object.values(template.findResources('AWS::IAM::ManagedPolicy') as Record<string, ManagedPolicyResourceShape>); // conversion: boundary: synthesized template JSON read by the assertion
+    const roles    = template.findResources('AWS::IAM::Role') as Record<string, RoleResourceShape>; // conversion: boundary: synthesized template JSON read by the assertion
+
+    expect(managed.length).toBeGreaterThan(0);
+    for (const policy of managed) {
+      expect(policy.Properties.Roles).toEqual([{ Ref: roleId }]);
+    }
+    expect(roles[roleId].Properties.ManagedPolicyArns).toEqual([{
+      'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']],
+    }]);
   });
 
   it('grants cloudwatch:GetMetricData and logs:GetQueryResults on a wildcard resource', () => {

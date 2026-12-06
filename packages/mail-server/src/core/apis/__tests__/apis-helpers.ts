@@ -14,6 +14,8 @@ import { resourcesOfType, isTemplateValue }          from '../../../__tests__/te
 import type { TemplateValue }                        from '../../../__tests__/template-resources';
 import { DataBlobStore }                             from '../../../resources/buckets/data-blob-store';
 import { AuditEventsQueue }                          from '../../../resources/queues/audit-events-queue';
+import { DeadLetterQueue }                           from '../../../resources/queues/dead-letter-queue';
+import { EmailProcessingQueue }                      from '../../../resources/queues/email-processing-queue';
 import { EmailSendingQueue }                         from '../../../resources/queues/email-sending-queue';
 import { AuthKeyStoreTable }                         from '../../../resources/tables/auth-key-store-table';
 import { DataChangelogTable }                        from '../../../resources/tables/data-changelog-table';
@@ -97,6 +99,27 @@ export function inlineFunction(scope: Construct, id: string): LambdaFunction {
 }
 
 /**
+ * The failed-message queues and the SES event replay target of an `AdminApi`, created under the given
+ * scope. The replay target is a stand-in whose grant adds no policy, so the role holds no replay statement.
+ */
+export function newAdminApiFailedMessages(scope: Construct): AdminApiProps['failedMessages'] {
+  const dlq = (id: string) => new DeadLetterQueue(scope, id, { encryption: { kind: 'aws-managed' } });
+
+  return {
+    inboundMail:       dlq('failed-inbound-mail'),
+    inboundMailSource: new EmailProcessingQueue(scope, 'email-processing-queue', { encryption: { kind: 'aws-managed' } }),
+    outboundMail:      dlq('failed-outbound-mail'),
+    auditEvents:       dlq('failed-audit-events'),
+    sesEvents:         dlq('failed-ses-events'),
+    searchIndexing:    dlq('failed-search-indexing'),
+    sesEventReplay:    {
+      functionName: 'ses-event-processor',
+      grantReplay:  () => undefined,
+    },
+  };
+}
+
+/**
  * The inputs of an `AdminApi`. Every input resource is created under a scope of its own, so the stack
  * stays free for the construct ids of the unit under test.
  */
@@ -115,6 +138,7 @@ export function newAdminApiProps(stack: cdk.Stack, overrides: Partial<AdminApiPr
     blobStore:            new DataBlobStore(new Bucket(inputs, 'blob-store')),
     emailSubmissionQueue: new EmailSendingQueue(inputs, 'email-submission-queue', { encryption: { kind: 'aws-managed' } }),
     auditEventsQueue:     new AuditEventsQueue(inputs, 'audit-events-queue', { encryption: { kind: 'aws-managed' } }),
+    failedMessages:       newAdminApiFailedMessages(inputs),
     artifactResolver:     new PinnedArtifactResolver({
       packages: {
         'mail-server-cdk': { version: '1.0.0', zone: ArtifactZone.REGIONAL },

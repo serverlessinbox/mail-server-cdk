@@ -9,7 +9,7 @@ import { Construct }                                   from 'constructs';
 import { AuthPolicyName }                              from '../../contracts/auth-names';
 import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                         from '../../resources/buckets/data-blob-store';
-import { AdminApiLambda }                              from '../../resources/lambdas/admin-api-lambda';
+import { AdminApiLambda, type AdminApiFailedMessages } from '../../resources/lambdas/admin-api-lambda';
 import { AuthorizerLambda }                            from '../../resources/lambdas/authorizer-lambda';
 import type { IIdentityProvisioner }                   from '../../resources/lambdas/identity-provisioner-lambda';
 import type { IAuditEventsQueue }                      from '../../resources/queues/audit-events-queue';
@@ -55,6 +55,8 @@ export interface AdminApiProps {
   readonly systemSenderAddress: string;
   /** The vendor accounts that scope the execute-api:Invoke permission and the tag key that identifies this stack's resources, resolved by the caller. */
   readonly vendorLink: VendorLink;
+  /** The failed-message queues and the SES event replay target the admin API administers. */
+  readonly failedMessages: AdminApiFailedMessages;
 }
 
 /**
@@ -135,6 +137,7 @@ export class AdminApi extends Construct implements IApiArea {
       emailSubmissionQueue: props.emailSubmissionQueue,
       auditEventsQueue:     props.auditEventsQueue,
       artifactResolver:     props.artifactResolver,
+      failedMessages:       props.failedMessages,
       sesRuleSetName:       props.sesRuleSetName,
       sesConfigSetName:     props.sesConfigSetName,
       identityProvisioner:  props.identityProvisioner,

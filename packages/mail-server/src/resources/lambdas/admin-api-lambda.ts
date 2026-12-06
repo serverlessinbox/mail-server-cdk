@@ -9,6 +9,8 @@ import { Construct }                                                            
 import type { IStateChangeFanout, IStateChangeSource }                          from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                                                  from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }                                               from '../queues/audit-events-queue';
+import type { IDeadLetterQueueAdmin }                                           from '../queues/dead-letter-queue';
+import type { IEmailProcessingQueue }                                           from '../queues/email-processing-queue';
 import type { IEmailSendingQueue }                                              from '../queues/email-sending-queue';
 import type { IChangelogTable }                                                 from '../tables/data-changelog-table';
 import type { IPatTable }                                                       from '../tables/data-pat-table';
@@ -16,6 +18,21 @@ import type { IDataTable }                                                      
 import type { IMailLogTable }                                                   from '../tables/mail-log-table';
 
 import type { IIdentityProvisioner }                                            from './identity-provisioner-lambda';
+import type { ISesEventReplayTarget }                                           from './ses-event-processor-lambda';
+
+/**
+ * The failed-message queues the admin API administers, plus the inbound-mail source queue it resends
+ * into. All seven are always present, so they travel together in a single composite.
+ */
+export interface AdminApiFailedMessages {
+  readonly inboundMail:       IDeadLetterQueueAdmin;
+  readonly inboundMailSource: IEmailProcessingQueue;
+  readonly outboundMail:      IDeadLetterQueueAdmin;
+  readonly auditEvents:       IDeadLetterQueueAdmin;
+  readonly sesEvents:         IDeadLetterQueueAdmin;
+  readonly searchIndexing:    IDeadLetterQueueAdmin;
+  readonly sesEventReplay:    ISesEventReplayTarget;
+}
 
 /**
  * The tables, queues, bucket, identity provisioner and SES and vendor settings the admin-api Lambda
@@ -43,6 +60,8 @@ export interface AdminApiLambdaProps {
   readonly systemSenderAddress: string;
   /** The vendor accounts that scope the execute-api:Invoke permission and the tag key that identifies this stack's resources (set as STACK_IDENTITY_TAG_KEY, used in the ses:TagResource condition). */
   readonly vendorLink: VendorLink;
+  /** The failed-message queues and the SES event replay target the admin API administers. */
+  readonly failedMessages: AdminApiFailedMessages;
 }
 
 /**
@@ -59,23 +78,29 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
       memorySize:       640,
       timeout:          Duration.seconds(30),
       environment:      {
-        CONFIG_TABLE_NAME:                  props.configTable.tableName,
-        ITEM_TABLE_NAME:                    props.itemTable.tableName,
-        AUDIT_LOG_TABLE_NAME:               props.auditLogTable.tableName,
-        AUDIT_EVENTS_QUEUE_URL:             props.auditEventsQueue.queueUrl,
-        CHANGELOG_TABLE_NAME:               props.changelogTable.tableName,
-        MAIL_FEEDBACK_TABLE_NAME:           props.mailFeedbackTable.tableName,
-        MAIL_LOG_TABLE_NAME:                props.mailLogTable.tableName,
-        PAT_TABLE_NAME:                     props.patTable.tableName,
-        BLOB_STORE_NAME:                    props.blobStore.bucketName,
-        EMAIL_SUBMISSION_QUEUE_URL:         props.emailSubmissionQueue.queueUrl,
-        SES_CONFIG_SET_NAME:                props.sesConfigSetName,
-        IDENTITY_PROVISIONER_FUNCTION_NAME: props.identityProvisioner.functionName,
-        SYSTEM_SENDER_ADDRESS:              props.systemSenderAddress,
-        STACK_IDENTITY_TAG_VALUE:           Aws.STACK_NAME,
-        STACK_IDENTITY_TAG_KEY:             props.vendorLink.stackIdentityTagKey,
-        ROOT_STACK_ID:                      StackIdentity.guid,
-        SES_RULE_SET_NAME:                  props.sesRuleSetName,
+        CONFIG_TABLE_NAME:                         props.configTable.tableName,
+        ITEM_TABLE_NAME:                           props.itemTable.tableName,
+        AUDIT_LOG_TABLE_NAME:                      props.auditLogTable.tableName,
+        AUDIT_EVENTS_QUEUE_URL:                    props.auditEventsQueue.queueUrl,
+        CHANGELOG_TABLE_NAME:                      props.changelogTable.tableName,
+        MAIL_FEEDBACK_TABLE_NAME:                  props.mailFeedbackTable.tableName,
+        MAIL_LOG_TABLE_NAME:                       props.mailLogTable.tableName,
+        PAT_TABLE_NAME:                            props.patTable.tableName,
+        BLOB_STORE_NAME:                           props.blobStore.bucketName,
+        EMAIL_SUBMISSION_QUEUE_URL:                props.emailSubmissionQueue.queueUrl,
+        SES_CONFIG_SET_NAME:                       props.sesConfigSetName,
+        IDENTITY_PROVISIONER_FUNCTION_NAME:        props.identityProvisioner.functionName,
+        SYSTEM_SENDER_ADDRESS:                     props.systemSenderAddress,
+        STACK_IDENTITY_TAG_VALUE:                  Aws.STACK_NAME,
+        STACK_IDENTITY_TAG_KEY:                    props.vendorLink.stackIdentityTagKey,
+        ROOT_STACK_ID:                             StackIdentity.guid,
+        SES_RULE_SET_NAME:                         props.sesRuleSetName,
+        SES_EVENT_PROCESSOR_FUNCTION_NAME:         props.failedMessages.sesEventReplay.functionName,
+        FAILED_MESSAGES_INBOUND_QUEUE_URL:         props.failedMessages.inboundMail.queueUrl,
+        FAILED_MESSAGES_SENDING_QUEUE_URL:         props.failedMessages.outboundMail.queueUrl,
+        FAILED_MESSAGES_AUDIT_QUEUE_URL:           props.failedMessages.auditEvents.queueUrl,
+        FAILED_MESSAGES_SES_EVENTS_QUEUE_URL:      props.failedMessages.sesEvents.queueUrl,
+        FAILED_MESSAGES_SEARCH_INDEXING_QUEUE_URL: props.failedMessages.searchIndexing.queueUrl,
       },
     });
 
@@ -114,11 +139,37 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
     props.emailSubmissionQueue.grantSend(this);
 
     props.identityProvisioner.grantInvoke(this);
+
+    this.grantFailedMessageHandling(props.failedMessages);
   }
 
   public enableStateChangeFanout(stateChangeFanout: IStateChangeFanout): void {
     this.addEnvironment('WEBSOCKET_BROADCAST_FUNCTION_NAME', stateChangeFanout.functionName);
     stateChangeFanout.grantInvoke(this);
+  }
+
+  /** Grants the sampling, redrive, purge and delete actions on each failed-message queue, and the replay of failed SES events. */
+  private grantFailedMessageHandling(failed: AdminApiFailedMessages): void {
+    failed.inboundMail.grantSample(this);
+    failed.inboundMail.grantRedrive(this);
+    failed.inboundMail.grantPurge(this);
+    failed.inboundMailSource.grantSend(this);
+
+    failed.outboundMail.grantSample(this);
+    failed.outboundMail.grantRedrive(this);
+    failed.outboundMail.grantPurge(this);
+
+    failed.auditEvents.grantSample(this);
+    failed.auditEvents.grantRedrive(this);
+    failed.auditEvents.grantPurge(this);
+
+    failed.sesEvents.grantSample(this);
+    failed.sesEvents.grantDelete(this);
+    failed.sesEvents.grantPurge(this);
+    failed.sesEventReplay.grantReplay(this);
+
+    failed.searchIndexing.grantSample(this);
+    failed.searchIndexing.grantPurge(this);
   }
 
   private grantStatusAccess(): void {

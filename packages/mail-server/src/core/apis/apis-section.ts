@@ -8,9 +8,12 @@ import type { IStateChangeFanout }                                              
 import type { IDataBlobStore }                                                  from '../../resources/buckets/data-blob-store';
 import type { IIdentityProvisioner }                                            from '../../resources/lambdas/identity-provisioner-lambda';
 import type { IMailImportRunner }                                               from '../../resources/lambdas/mail-import-runner-lambda';
+import type { ISesEventReplayTarget }                                           from '../../resources/lambdas/ses-event-processor-lambda';
 import { StateChangeFanoutLambda }                                              from '../../resources/lambdas/state-change-fanout-lambda';
 import type { ITantivyIndexer }                                                 from '../../resources/lambdas/tantivy-indexer-lambda';
 import type { IAuditEventsQueue }                                               from '../../resources/queues/audit-events-queue';
+import type { IDeadLetterQueueAdmin }                                           from '../../resources/queues/dead-letter-queue';
+import type { IEmailProcessingQueue }                                           from '../../resources/queues/email-processing-queue';
 import type { IEmailSendingQueue }                                              from '../../resources/queues/email-sending-queue';
 import type { IAuthKeyStoreTable }                                              from '../../resources/tables/auth-key-store-table';
 import type { IChangelogTable }                                                 from '../../resources/tables/data-changelog-table';
@@ -43,6 +46,7 @@ export interface IApisDataInputs {
   readonly mailFeedbackTable: IDataTable;
   readonly blobStore:         IDataBlobStore;
   readonly auditEventsQueue:  IAuditEventsQueue;
+  readonly failedAuditEvents: IDeadLetterQueueAdmin;
 }
 
 /** What {@link ApisSection} uses of the auth section. */
@@ -53,10 +57,15 @@ export interface IApisAuthInputs {
 
 /** What {@link ApisSection} uses of the email section. */
 export interface IApisEmailInputs {
-  readonly submissionQueue:  IEmailSendingQueue;
-  readonly sesRuleSetName:   string;
-  readonly sesConfigSetName: string;
-  readonly mailLogTable:     IMailLogTable;
+  readonly submissionQueue:    IEmailSendingQueue;
+  readonly processingQueue:    IEmailProcessingQueue;
+  readonly failedInboundMail:  IDeadLetterQueueAdmin;
+  readonly failedOutboundMail: IDeadLetterQueueAdmin;
+  readonly failedSesEvents:    IDeadLetterQueueAdmin;
+  readonly sesEventReplay:     ISesEventReplayTarget;
+  readonly sesRuleSetName:     string;
+  readonly sesConfigSetName:   string;
+  readonly mailLogTable:       IMailLogTable;
 }
 
 /** What {@link ApisSection.addEndpoints} uses of the edge section. */
@@ -86,6 +95,8 @@ export interface IApisJobsInputs {
 export interface IApisSearchInputs {
   /** The search indexer, which the JMAP API invokes to index one account. */
   readonly indexer: ITantivyIndexer;
+  /** Administration of the failed search-indexing runs. */
+  readonly failedSearchIndexing: IDeadLetterQueueAdmin;
 }
 
 /** Props of {@link ApisSection}: what the addons and the API endpoints are built from. */
@@ -215,6 +226,7 @@ export class ApisSection extends Construct {
       props.vendorLink,
       `noreply@${props.mailServerDomains.domainName}`,
       props.authProvider.scopeMap,
+      props.search,
     );
 
     const userApi = this.addUserApi(
@@ -372,6 +384,7 @@ export class ApisSection extends Construct {
     vendorLink: VendorLink,
     systemSenderAddress: string,
     scopeMap: ScopeMap,
+    search: IApisSearchInputs,
   ): AdminApi {
     return new AdminApi(this, 'admin', {
       configTable:          data.configTable,
@@ -390,6 +403,16 @@ export class ApisSection extends Construct {
       scopeMap,
 
       addons: adminApiAddons,
+
+      failedMessages: {
+        inboundMail:       email.failedInboundMail,
+        inboundMailSource: email.processingQueue,
+        outboundMail:      email.failedOutboundMail,
+        auditEvents:       data.failedAuditEvents,
+        sesEvents:         email.failedSesEvents,
+        searchIndexing:    search.failedSearchIndexing,
+        sesEventReplay:    email.sesEventReplay,
+      },
 
       sesRuleSetName:   email.sesRuleSetName,
       sesConfigSetName: email.sesConfigSetName,

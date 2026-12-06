@@ -21,6 +21,7 @@ import type { Construct }                                             from 'cons
 
 import { DataBlobStore }                                              from '../../../resources/buckets/data-blob-store';
 import { fakeMailImportRunner, fakeTantivyIndexer }                   from '../../../resources/lambdas/__tests__/lambda-wrapper-fakes';
+import type { AdminApiFailedMessages }                                from '../../../resources/lambdas/admin-api-lambda';
 import { AuditEventsQueue }                                           from '../../../resources/queues/audit-events-queue';
 import { EmailSendingQueue }                                          from '../../../resources/queues/email-sending-queue';
 import { AuthKeyStoreTable }                                          from '../../../resources/tables/auth-key-store-table';
@@ -36,7 +37,7 @@ import type { IAdminApiAddon, IAdminApiAddonProvider, IJmapApiAddon } from '../a
 import { ApisSection }                                                from '../apis-section';
 import type { ApisEndpointsProps, ApisSectionProps, IApisEdgeInputs } from '../apis-section';
 
-import { patTable }                                                   from './apis-helpers';
+import { newAdminApiFailedMessages, patTable }                        from './apis-helpers';
 
 /** What a test varies of the section: the optional JMAP hooks of the auth provider and the further admin-api addon providers. */
 interface SectionOptions {
@@ -51,6 +52,7 @@ describe('ApisSection', () => {
   let stack: cdk.Stack;
   let addonScope: Construct | undefined;
   let sectionInputs: SectionInputs | undefined;
+  let sectionFailedMessages: AdminApiFailedMessages | undefined;
 
   function dataTable(id: string): DataTable {
     return new DataTable(new Table(stack, id, { partitionKey: { name: 'pk', type: AttributeType.STRING } }));
@@ -74,6 +76,8 @@ describe('ApisSection', () => {
       },
       ...options.authProvider,
     };
+    const failed                = newAdminApiFailedMessages(stack);
+    sectionFailedMessages       = failed;
     const inputs: SectionInputs = {
       artifactResolver: new PinnedArtifactResolver({
         packages: {
@@ -94,6 +98,7 @@ describe('ApisSection', () => {
         mailFeedbackTable: dataTable('mail-feedback-table'),
         blobStore:         new DataBlobStore(new Bucket(stack, 'blob-store')),
         auditEventsQueue:  new AuditEventsQueue(stack, 'audit-events-queue', { encryption: { kind: 'aws-managed' } }),
+        failedAuditEvents: failed.auditEvents,
       },
       auth: {
         authKeyStoreTable:   new AuthKeyStoreTable(stack, 'auth-key-store-table'),
@@ -104,10 +109,15 @@ describe('ApisSection', () => {
         ),
       },
       email: {
-        submissionQueue:  new EmailSendingQueue(stack, 'email-submission-queue', { encryption: { kind: 'aws-managed' } }),
-        sesRuleSetName:   'rule-set',
-        sesConfigSetName: 'config-set',
-        mailLogTable:     new MailLogTable(stack, 'mail-log-table', { encryption: TableEncryption.AWS_MANAGED }),
+        submissionQueue:    new EmailSendingQueue(stack, 'email-submission-queue', { encryption: { kind: 'aws-managed' } }),
+        processingQueue:    failed.inboundMailSource,
+        failedInboundMail:  failed.inboundMail,
+        failedOutboundMail: failed.outboundMail,
+        failedSesEvents:    failed.sesEvents,
+        sesEventReplay:     failed.sesEventReplay,
+        sesRuleSetName:     'rule-set',
+        sesConfigSetName:   'config-set',
+        mailLogTable:       new MailLogTable(stack, 'mail-log-table', { encryption: TableEncryption.AWS_MANAGED }),
       },
       vendorLink: { vendorAccountIds: [VENDOR_ACCOUNT_ID], stackIdentityTagKey: 'serverless-inbox:stack' },
     };
@@ -121,7 +131,7 @@ describe('ApisSection', () => {
   }
 
   function endpointsProps(overrides: Partial<ApisEndpointsProps> = {}): ApisEndpointsProps {
-    if (!sectionInputs) {
+    if (!sectionInputs || !sectionFailedMessages) {
       throw new Error('endpointsProps needs the section inputs, so build the section with newSection first');
     }
 
@@ -132,7 +142,7 @@ describe('ApisSection', () => {
       edge:              {},
       ui:                { adminUiOrigins: [], webmailUiOrigins: [] },
       jobs:              { mailImportRunner: fakeMailImportRunner('mail-import-runner') },
-      search:            { indexer: fakeTantivyIndexer('tantivy-indexer') },
+      search:            { indexer: fakeTantivyIndexer('tantivy-indexer'), failedSearchIndexing: sectionFailedMessages.searchIndexing },
       ...overrides,
     };
   }
