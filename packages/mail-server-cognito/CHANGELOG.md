@@ -4,6 +4,24 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.8](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.7...v0.6.8) (Tue Dec 08 2026)
+
+### fix
+
+* **updater** skip a missing release pointer quietly ([ff4b938](https://github.com/serverlessinbox/mail-server-cdk/commit/ff4b9388bb0996c0a0b8d89eee6f559336e1411d))
+
+* **cognito** reject a username that is not a mailbox local part ([5237767](https://github.com/serverlessinbox/mail-server-cdk/commit/5237767b6a58979ad965aa85309a75f5a72f9d6a))
+
+* **cognito** refuse suspending or deleting one's own sign-in user ([4d580a6](https://github.com/serverlessinbox/mail-server-cdk/commit/4d580a6e6cb1ed02339c92f9f89382ce8e991823))
+
+### feat
+
+* **cognito** suggest the user pool's groups when adding a user ([4fe0d20](https://github.com/serverlessinbox/mail-server-cdk/commit/4fe0d20d925eff53e5606c4e93e1ebfe55712182))
+
+### test
+
+* **cdk** run jest with one worker per package ([917f9f3](https://github.com/serverlessinbox/mail-server-cdk/commit/917f9f3800e43ea59a9261da353431576362bbd3))
+
 ## [0.6.7](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.6...v0.6.7) (Mon Nov 30 2026)
 
 
