@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.9](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.8...v0.6.9) (Tue Dec 08 2026)
+
+### feat
+
+* **artifact-updater** record a run id and start time with each run ([99bd315](https://github.com/serverlessinbox/mail-server-cdk/commit/99bd315032614cbc117c96661b9ae6429bf8e27f))
+
 ## [0.6.8](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.7...v0.6.8) (Tue Dec 08 2026)
 
 ### fix
