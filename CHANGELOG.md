@@ -4,6 +4,18 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.7](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.6...v0.6.7) (Mon Nov 30 2026)
+
+### fix
+
+* **iam** drop edge replica log writes and updater GetFunction ([ce1a50c](https://github.com/serverlessinbox/mail-server-cdk/commit/ce1a50cfc14d98db0bd411530cc622e672fac9d9))
+
+* **lint** state only the purpose of the shared resource paths ([06d1cc8](https://github.com/serverlessinbox/mail-server-cdk/commit/06d1cc819c7a78bc0d5f840432e4429387b000eb))
+
+### chore
+
+* idl pointer ([c319f63](https://github.com/serverlessinbox/mail-server-cdk/commit/c319f632e82ecb4ed96067555af6f1d715134cf3))
+
 ## [0.6.6](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.5...v0.6.6) (Mon Nov 30 2026)
 
 ### fix
