@@ -583,6 +583,36 @@ describe('UpdateCycle', () => {
       expect(recordedRuns()).toMatchObject([{ outcome: 'failed', attempted: 0, failed: 0, error: 'ThrottlingException' }]);
     });
 
+    it('records the run under the run id it is given, with a start time not after the finish time', async () => {
+      const runId = '0b7f3c2e-9a41-4d8e-8f6b-2c5a1e9d7b30';
+      taggingMock.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+
+      await buildUpdaterParts().cycle.run(runId);
+
+      const [record] = recordedRuns();
+      expect(record.runId).toBe(runId);
+      expect(Date.parse(record.startedAt)).not.toBeNaN();
+      expect(Date.parse(record.startedAt)).toBeLessThanOrEqual(Date.parse(record.finishedAt));
+    });
+
+    it('records a run started without a run id under a fresh canonical UUID', async () => {
+      taggingMock.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+
+      await buildUpdaterParts().cycle.run();
+
+      expect(recordedRuns()[0].runId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    });
+
+    it('records a failed run under its run id and start time, and still throws', async () => {
+      const runId = '0b7f3c2e-9a41-4d8e-8f6b-2c5a1e9d7b30';
+      taggingMock.on(GetResourcesCommand).rejects(new Error('ThrottlingException'));
+
+      await expect(buildUpdaterParts().cycle.run(runId)).rejects.toThrow('ThrottlingException');
+
+      expect(recordedRuns()).toMatchObject([{ outcome: 'failed', runId }]);
+      expect(Date.parse(recordedRuns()[0].startedAt)).not.toBeNaN();
+    });
+
     it('writes one record per run, whether it succeeds or fails', async () => {
       taggingMock.on(GetResourcesCommand).rejects(new Error('ThrottlingException'));
 

@@ -7,8 +7,16 @@ export type UpdateRunCounts = {
   readonly failed:    number;
 };
 
+/** The identity of one update run: the canonical UUID that names it and the ISO 8601 time it started. */
+export type UpdateRunIdentity = {
+  readonly runId:     string;
+  readonly startedAt: string;
+};
+
 /** The record written to the last-run parameter after each update cycle; `error` is present only for a failed cycle. */
 interface UpdateRunRecord {
+  readonly runId:      string;
+  readonly startedAt:  string;
   readonly finishedAt: string;
   readonly outcome:    'succeeded' | 'failed';
   readonly attempted:  number;
@@ -35,8 +43,10 @@ export class UpdateRunRecorder {
   }
 
   /** Records a cycle that finished without throwing. */
-  public async recordSucceeded(counts: UpdateRunCounts): Promise<void> {
+  public async recordSucceeded(counts: UpdateRunCounts, identity: UpdateRunIdentity): Promise<void> {
     await this.write({
+      runId:      identity.runId,
+      startedAt:  identity.startedAt,
       finishedAt: new Date().toISOString(),
       outcome:    'succeeded',
       attempted:  counts.attempted,
@@ -45,8 +55,10 @@ export class UpdateRunRecorder {
   }
 
   /** Records a cycle that threw, with the first characters of the failure message. */
-  public async recordFailed(thrown: unknown, counts: UpdateRunCounts): Promise<void> {
+  public async recordFailed(thrown: unknown, counts: UpdateRunCounts, identity: UpdateRunIdentity): Promise<void> {
     await this.write({
+      runId:      identity.runId,
+      startedAt:  identity.startedAt,
       finishedAt: new Date().toISOString(),
       outcome:    'failed',
       attempted:  counts.attempted,

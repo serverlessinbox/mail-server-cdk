@@ -74,7 +74,7 @@ describe('UpdaterComposition', () => {
     it('builds a scheduled trigger that runs an update cycle', async () => {
       const composition = new UpdaterComposition(readyRuntime());
 
-      await composition.scheduledTrigger().handle();
+      await composition.scheduledTrigger(undefined).handle();
 
       expect(UpdateCycle).toHaveBeenCalledTimes(1);
       expect(jest.mocked(UpdateCycle.prototype.run)).toHaveBeenCalledTimes(1);
@@ -95,7 +95,7 @@ describe('UpdaterComposition', () => {
     it('hands the configuration problem to the triggers it builds, so a scheduled run throws it and runs no cycle', async () => {
       const composition = new UpdaterComposition(failedRuntime());
 
-      await expect(composition.scheduledTrigger().handle()).rejects.toThrow(BAD_CONFIG_ERROR);
+      await expect(composition.scheduledTrigger(undefined).handle()).rejects.toThrow(BAD_CONFIG_ERROR);
 
       expect(UpdateCycle).not.toHaveBeenCalled();
     });

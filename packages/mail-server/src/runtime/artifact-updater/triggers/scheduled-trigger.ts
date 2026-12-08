@@ -7,14 +7,16 @@ import type { NewUpdateCycle, UpdaterTrigger } from './updater-trigger';
  */
 export class ScheduledTrigger implements UpdaterTrigger<void> {
   private readonly newUpdateCycle: NewUpdateCycle;
+  private readonly runId: string | undefined;
 
-  constructor(newUpdateCycle: NewUpdateCycle) {
+  constructor(newUpdateCycle: NewUpdateCycle, runId: string | undefined) {
     this.newUpdateCycle = newUpdateCycle;
+    this.runId          = runId;
   }
 
   /** Throws the configuration error when the configuration failed to load, or what the update cycle throws. */
   public async handle(): Promise<void> {
-    await this.newUpdateCycle().run();
+    await this.newUpdateCycle().run(this.runId);
   }
 
   public answerFailure(failure: unknown): never {

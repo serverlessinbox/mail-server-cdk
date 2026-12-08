@@ -32,3 +32,19 @@ const isDeleteRequest = t.isPartial({
  * scheduled event.
  */
 export const isCfnTriggerEvent = t.isOneOf([isCreateRequest, isUpdateRequest, isDeleteRequest]);
+
+/** A canonical lowercase UUID, 36 characters with hyphens: the only form of run id the updater records. */
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const isRunIdEvent = t.isPartial({ runId: t.cascade(t.isString(), [t.matchesRegExp(CANONICAL_UUID)]) });
+
+/**
+ * The `runId` of an event, or `undefined` when the event carries none or one that is not a canonical UUID.
+ * Never throws: an event of any other shape simply has no run id.
+ */
+export function readRunId(event: unknown): string | undefined {
+  if (!isRunIdEvent(event)) {
+    return undefined;
+  }
+  return event.runId;
+}

@@ -1,6 +1,6 @@
 import type { CloudFormationCustomResourceEvent, Context } from 'aws-lambda';
 
-import { isCfnTriggerEvent }                               from '../updater-event';
+import { isCfnTriggerEvent, readRunId }                    from '../updater-event';
 
 import type { CfnTrigger }                                 from './cfn-trigger';
 import type { ScheduledTrigger }                           from './scheduled-trigger';
@@ -9,7 +9,7 @@ import type { UpdaterTrigger }                             from './updater-trigg
 /** What the detector builds the trigger of an event with: one builder per trigger. */
 export interface TriggerBuilder {
   cfnTrigger(event: CloudFormationCustomResourceEvent, context: Context): CfnTrigger;
-  scheduledTrigger(): ScheduledTrigger;
+  scheduledTrigger(runId: string | undefined): ScheduledTrigger;
 }
 
 /**
@@ -30,7 +30,8 @@ export class TriggerDetector {
       return this.builder.cfnTrigger(event, context);
     }
 
-    console.info('artifact-updater dispatch', { mode: 'eventbridge-or-self-invoke' });
-    return this.builder.scheduledTrigger();
+    const runId = readRunId(event);
+    console.info('artifact-updater dispatch', { mode: 'eventbridge-or-self-invoke', runId });
+    return this.builder.scheduledTrigger(runId);
   }
 }

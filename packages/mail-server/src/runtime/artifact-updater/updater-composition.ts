@@ -62,8 +62,8 @@ export class UpdaterComposition implements TriggerBuilder {
     );
   }
 
-  public scheduledTrigger(): ScheduledTrigger {
-    return new ScheduledTrigger(() => this.updateCycle());
+  public scheduledTrigger(runId: string | undefined): ScheduledTrigger {
+    return new ScheduledTrigger(() => this.updateCycle(), runId);
   }
 
   private static buildUpdaterClients(deploymentRegion: Region): UpdaterClients {

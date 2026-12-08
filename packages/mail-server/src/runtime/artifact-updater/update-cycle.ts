@@ -1,6 +1,7 @@
 import type { ResourceTagMapping, Tag }                                         from '@aws-sdk/client-resource-groups-tagging-api';
 import { CaughtError, parseArn, runConcurrently, ServerlessInboxTagKeys,
   type LoggerBuffer }                                                           from '@serverlessinbox/mail-server-cdk-shared/lambda-runtime';
+import { randomUUID }                                                           from 'node:crypto';
 import * as t                                                                   from 'typanion';
 
 import type { LambdaTarget, UiTarget }                                          from './artifact-target';
@@ -8,7 +9,7 @@ import type { Config }                                                          
 import type { EdgeLambdaUpdater }                                               from './edge-lambda-updater';
 import type { LambdaCodeUpdater }                                               from './lambda-code/lambda-code-updater';
 import type { UiBucketUpdater }                                                 from './ui-bucket-updater';
-import type { UpdateRunCounts, UpdateRunRecorder }                              from './update-run-recorder';
+import type { UpdateRunCounts, UpdateRunIdentity, UpdateRunRecorder }           from './update-run-recorder';
 import { EDGE_REGION, type RegionClients, type RootStackResources,
   type UpdaterClients }                                                         from './updater-clients';
 import {
@@ -90,16 +91,19 @@ export class UpdateCycle {
    * Throws when the scan itself fails, or when every resource it tried to update failed. A failed update of
    * one resource among others is logged and the scan goes on; a cycle with nothing to update succeeds.
    * Each outcome, success or failure, is written to the run record before it is returned or rethrown.
+   * The run is named by `runId` when the caller supplies one, which must already be a canonical UUID; otherwise
+   * the run gets a fresh one, so the record always carries a canonical run id.
    */
-  public async run(): Promise<void> {
+  public async run(runId?: string): Promise<void> {
+    const identity: UpdateRunIdentity = { runId: runId ?? randomUUID(), startedAt: new Date().toISOString() };
     try {
       const scanTargets = this.beginCycle();
       await runConcurrently(scanTargets.length, scanTargets, (scan) => this.scanRegion(scan));
       this.concludeCycle();
-      await this.runRecorder.recordSucceeded(this.counts());
+      await this.runRecorder.recordSucceeded(this.counts(), identity);
     } catch (thrown) {
       this.logger.error('artifact update cycle failed', { error: CaughtError.readableMessage(thrown) });
-      await this.runRecorder.recordFailed(thrown, this.counts());
+      await this.runRecorder.recordFailed(thrown, this.counts(), identity);
       throw thrown;
     }
   }

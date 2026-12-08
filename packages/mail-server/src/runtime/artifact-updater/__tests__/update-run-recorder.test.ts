@@ -15,6 +15,7 @@ import { UpdateRunRecorder }                  from '../update-run-recorder';
 import { parseRecordedRun, type RecordedRun } from './updater-helpers';
 
 const PARAMETER_NAME = 'artifact-updater-last-run';
+const IDENTITY       = { runId: '0b7f3c2e-9a41-4d8e-8f6b-2c5a1e9d7b30', startedAt: '2026-12-08T10:00:00.000Z' };
 
 describe('UpdateRunRecorder', () => {
   const ssmMock = mockClient(SSMClient);
@@ -41,7 +42,7 @@ describe('UpdateRunRecorder', () => {
   }
 
   it('overwrites the last-run parameter with a string value', async () => {
-    await recorder().recordSucceeded({ attempted: 0, failed: 0 });
+    await recorder().recordSucceeded({ attempted: 0, failed: 0 }, IDENTITY);
 
     expect(ssmMock.commandCalls(PutParameterCommand)[0].args[0].input).toMatchObject({
       Name:      PARAMETER_NAME,
@@ -51,7 +52,7 @@ describe('UpdateRunRecorder', () => {
   });
 
   it('writes a succeeded record with the counts and an ISO 8601 finish time', async () => {
-    await recorder().recordSucceeded({ attempted: 3, failed: 1 });
+    await recorder().recordSucceeded({ attempted: 3, failed: 1 }, IDENTITY);
 
     const record = writtenRecord();
     expect(record).toMatchObject({ outcome: 'succeeded', attempted: 3, failed: 1 });
@@ -59,16 +60,24 @@ describe('UpdateRunRecorder', () => {
     expect(record).not.toHaveProperty('error');
   });
 
-  it('writes a failed record with the failure message', async () => {
-    await recorder().recordFailed(new Error('ThrottlingException'), { attempted: 2, failed: 2 });
+  it('writes the run id and start time of the run into the one record', async () => {
+    await recorder().recordSucceeded({ attempted: 0, failed: 0 }, IDENTITY);
 
-    expect(writtenRecord()).toMatchObject({ outcome: 'failed', attempted: 2, failed: 2, error: 'ThrottlingException' });
+    expect(writtenRecord()).toMatchObject({ runId: IDENTITY.runId, startedAt: IDENTITY.startedAt });
+  });
+
+  it('writes a failed record with the failure message, the run id and start time', async () => {
+    await recorder().recordFailed(new Error('ThrottlingException'), { attempted: 2, failed: 2 }, IDENTITY);
+
+    expect(writtenRecord()).toMatchObject({
+      outcome: 'failed', attempted: 2, failed: 2, error: 'ThrottlingException', runId: IDENTITY.runId, startedAt: IDENTITY.startedAt,
+    });
   });
 
   it('keeps only the first 256 characters of a failure message', async () => {
     const longMessage = 'x'.repeat(300);
 
-    await recorder().recordFailed(new Error(longMessage), { attempted: 0, failed: 0 });
+    await recorder().recordFailed(new Error(longMessage), { attempted: 0, failed: 0 }, IDENTITY);
 
     expect(writtenRecord().error).toBe('x'.repeat(256));
   });
@@ -76,7 +85,7 @@ describe('UpdateRunRecorder', () => {
   it('does not throw when the write is rejected, and logs a warning', async () => {
     ssmMock.on(PutParameterCommand).rejects(new Error('AccessDeniedException'));
 
-    await expect(recorder().recordSucceeded({ attempted: 0, failed: 0 })).resolves.toBeUndefined();
+    await expect(recorder().recordSucceeded({ attempted: 0, failed: 0 }, IDENTITY)).resolves.toBeUndefined();
 
     expect(console.warn).toHaveBeenCalledWith('could not record the update run', { error: 'AccessDeniedException' });
   });

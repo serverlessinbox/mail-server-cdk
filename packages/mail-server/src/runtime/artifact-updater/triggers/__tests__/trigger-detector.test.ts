@@ -23,7 +23,7 @@ describe('TriggerDetector', () => {
   const context          = fakeLambdaContext();
   const cfnEvent         = deployEndTriggerEvent('Create');
   const cfnTrigger       = new CfnTrigger(cfnEvent, context, badConfigCycle, new ParentStackStatus(fakeCloudFormationClient()), undefined, 'artifact-updater');
-  const scheduledTrigger = new ScheduledTrigger(badConfigCycle);
+  const scheduledTrigger = new ScheduledTrigger(badConfigCycle, undefined);
 
   const builder: jest.Mocked<TriggerBuilder> = {
     cfnTrigger:       jest.fn().mockReturnValue(cfnTrigger),
@@ -53,6 +53,21 @@ describe('TriggerDetector', () => {
 
     expect(trigger).toBe(scheduledTrigger);
     expect(builder.cfnTrigger).not.toHaveBeenCalled();
-    expect(console.info).toHaveBeenCalledWith('artifact-updater dispatch', { mode: 'eventbridge-or-self-invoke' });
+    expect(builder.scheduledTrigger).toHaveBeenCalledWith(undefined);
+    expect(console.info).toHaveBeenCalledWith('artifact-updater dispatch', { mode: 'eventbridge-or-self-invoke', runId: undefined });
+  });
+
+  it('builds the scheduled trigger with the run id of a scheduled event carrying a canonical one', () => {
+    const runId = '0b7f3c2e-9a41-4d8e-8f6b-2c5a1e9d7b30';
+
+    detector.detect({ runId }, context);
+
+    expect(builder.scheduledTrigger).toHaveBeenCalledWith(runId);
+  });
+
+  it('builds the scheduled trigger with no run id when the event carries a malformed one', () => {
+    detector.detect({ runId: '0B7F3C2E-9A41-4D8E-8F6B-2C5A1E9D7B30' }, context);
+
+    expect(builder.scheduledTrigger).toHaveBeenCalledWith(undefined);
   });
 });

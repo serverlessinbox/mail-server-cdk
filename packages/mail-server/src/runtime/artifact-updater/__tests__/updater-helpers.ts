@@ -36,6 +36,8 @@ import {
 import type { FailedUpdater, ReadyUpdater }                                     from '../updater-runtime';
 
 const isRecordedRun = t.isObject({
+  runId:      t.isString(),
+  startedAt:  t.isString(),
   finishedAt: t.isString(),
   outcome:    t.isString(),
   attempted:  t.isNumber(),

@@ -21,14 +21,22 @@ describe('ScheduledTrigger', () => {
   });
 
   it('throws the configuration error, and runs nothing, when the cycle cannot be built', async () => {
-    await expect(new ScheduledTrigger(badConfigCycle).handle()).rejects.toThrow(BAD_CONFIG_ERROR);
+    await expect(new ScheduledTrigger(badConfigCycle, undefined).handle()).rejects.toThrow(BAD_CONFIG_ERROR);
 
     expect(cycleRuns()).not.toHaveBeenCalled();
+  });
+
+  it('hands its run id to the cycle it runs', async () => {
+    const runId = '0b7f3c2e-9a41-4d8e-8f6b-2c5a1e9d7b30';
+
+    await new ScheduledTrigger(newUpdateCycle, runId).handle();
+
+    expect(cycleRuns()).toHaveBeenCalledWith(runId);
   });
 
   it('answers a failure by throwing it unchanged', () => {
     const failure = new Error('boom');
 
-    expect(() => new ScheduledTrigger(newUpdateCycle).answerFailure(failure)).toThrow(failure);
+    expect(() => new ScheduledTrigger(newUpdateCycle, undefined).answerFailure(failure)).toThrow(failure);
   });
 });
