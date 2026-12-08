@@ -4,6 +4,20 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.8](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.7...v0.6.8) (Tue Dec 08 2026)
+
+### fix
+
+* **updater** skip a missing release pointer quietly ([ff4b938](https://github.com/serverlessinbox/mail-server-cdk/commit/ff4b9388bb0996c0a0b8d89eee6f559336e1411d))
+
+### feat
+
+* **shared** tag-keys subpath ([b7c8615](https://github.com/serverlessinbox/mail-server-cdk/commit/b7c86156330685bee417ee99b85793391dc69500))
+
+### test
+
+* **cdk** run jest with one worker per package ([917f9f3](https://github.com/serverlessinbox/mail-server-cdk/commit/917f9f3800e43ea59a9261da353431576362bbd3))
+
 ## [0.6.7](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.6...v0.6.7) (Mon Nov 30 2026)
 
 

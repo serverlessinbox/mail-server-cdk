@@ -4,6 +4,36 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.8](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.7...v0.6.8) (Tue Dec 08 2026)
+
+### fix
+
+* **updater** skip a missing release pointer quietly ([ff4b938](https://github.com/serverlessinbox/mail-server-cdk/commit/ff4b9388bb0996c0a0b8d89eee6f559336e1411d))
+
+* **admin-api** grant the stack-resource tag lookup to monitoring ([8788a23](https://github.com/serverlessinbox/mail-server-cdk/commit/8788a230f901e82ae7f3ea6e8f8c4aa663e85fba))
+
+### feat
+
+* **queues** failed message queue permissions ([ab87137](https://github.com/serverlessinbox/mail-server-cdk/commit/ab87137a4a522b1ee900ec0941f80c1e00ee349d))
+
+* **ses-events** let the admin API replay failed events ([7fab7e2](https://github.com/serverlessinbox/mail-server-cdk/commit/7fab7e2128e0f28925d5f178ed5ca8436c99a93a))
+
+* **artifact-updater** mode and last-run parameters, run record ([824a8c5](https://github.com/serverlessinbox/mail-server-cdk/commit/824a8c524e5f1236403b88de44e447572edc572a))
+
+* **stack-update** updates route, version reads and updater start ([efa8d9a](https://github.com/serverlessinbox/mail-server-cdk/commit/efa8d9a08973ad3442b48046ddf8af4e3a2cbf23))
+
+* **sections** expose failed message queues ([6df7bfa](https://github.com/serverlessinbox/mail-server-cdk/commit/6df7bfac5bc11edeb04f52576323be95ef1e6fd1))
+
+* **admin-api-lambda** reach the failed message queues ([d22b87b](https://github.com/serverlessinbox/mail-server-cdk/commit/d22b87bd88e404b4643d1b9504c466b2e6f3bf47))
+
+### refactor
+
+* **artifact-updater** delete the web-request trigger ([82ba435](https://github.com/serverlessinbox/mail-server-cdk/commit/82ba4350cd9cf480c7dd0efd722d63ef8f72ba5b))
+
+### test
+
+* **cdk** run jest with one worker per package ([917f9f3](https://github.com/serverlessinbox/mail-server-cdk/commit/917f9f3800e43ea59a9261da353431576362bbd3))
+
 ## [0.6.7](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.6...v0.6.7) (Mon Nov 30 2026)
 
 ### fix
