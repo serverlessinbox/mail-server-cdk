@@ -21,7 +21,13 @@ export function fakeDataTable(name: string) {
 
 /** Stands in for the `IConfigTable`: the `IDataTable` members plus the config-only grants. */
 export function fakeConfigTable(name: string) {
-  return { ...fakeDataTable(name), grantActiveSieveScriptUpdate: grantSpy(), grantLicenseRefresh: grantSpy() };
+  return {
+    ...fakeDataTable(name),
+    grantActiveSieveScriptUpdate: grantSpy(),
+    grantLicenseRefresh:          grantSpy(),
+    grantActivationWrite:         grantSpy(),
+    grantActivationRead:          grantSpy(),
+  };
 }
 
 /** Stands in for the `IItemTable`. */

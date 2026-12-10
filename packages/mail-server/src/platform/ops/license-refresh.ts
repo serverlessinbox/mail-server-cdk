@@ -2,6 +2,7 @@ import type { IArtifactResolver }             from '@serverlessinbox/artifact-re
 import { ComponentDescription, StackHelpers } from '@serverlessinbox/mail-server-cdk-shared';
 import { Construct }                          from 'constructs';
 
+import type { ILicenseRefresher }             from '../../contracts/license-refresher';
 import { LicenseRefresherLambda }             from '../../resources/lambdas/license-refresher-lambda';
 import type { IConfigTable }                  from '../../resources/tables/data-config-table';
 
@@ -16,6 +17,9 @@ export interface LicenseRefreshProps {
 
 /** The license refresher Lambda, which refreshes once a day and after every stack create or update. */
 export class LicenseRefresh extends Construct {
+  /** The refresher Lambda, as the capability the APIs use to invoke it. */
+  public readonly licenseRefresher: ILicenseRefresher;
+
   constructor(scope: Construct, id: string, props: LicenseRefreshProps) {
     super(scope, id);
     ComponentDescription.describe(this, 'Periodically refreshes the product license from the license server.');
@@ -25,7 +29,7 @@ export class LicenseRefresh extends Construct {
     const hour         = stackHelpers.resolveSeededNumber(this, 'schedule-hour', { salt: 'license-refresh-hour', range: 24 });
     const minute       = stackHelpers.resolveSeededNumber(this, 'schedule-minute', { salt: 'license-refresh-minute', range: 60 });
 
-    new LicenseRefresherLambda(this, 'handler', {
+    this.licenseRefresher = new LicenseRefresherLambda(this, 'handler', {
       configTable:      props.configTable,
       artifactResolver: props.artifactResolver,
       coreDomain:       props.coreDomain,

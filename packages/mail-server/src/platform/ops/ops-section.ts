@@ -5,6 +5,7 @@ import * as awslambda                                   from 'aws-cdk-lib/aws-la
 import { Fn }                                           from 'aws-cdk-lib';
 import { Construct }                                    from 'constructs';
 
+import type { ILicenseRefresher }                       from '../../contracts/license-refresher';
 import type { IConfigTable }                            from '../../resources/tables/data-config-table';
 
 import { LicenseRefresh }                               from './license-refresh';
@@ -43,16 +44,20 @@ export interface OpsSectionProps {
 
 /** The operational pieces around the mail server: license refresh, stack-failure detection and the cleanup of retained resources. */
 export class OpsSection extends Construct {
+  /** The license refresher, which the APIs invoke; the composition root wires it into them. */
+  public readonly licenseRefresher: ILicenseRefresher;
+
   constructor(scope: Construct, id: string, props: OpsSectionProps) {
     super(scope, id);
     applyServerlessInboxComponentTag(this, 'ops');
 
-    new LicenseRefresh(this, 'license-refresh', {
+    const licenseRefresh = new LicenseRefresh(this, 'license-refresh', {
       configTable:      props.data.configTable,
       artifactResolver: props.artifactResolver,
       coreDomain:       props.domainName,
       vendorAccountIds: props.vendorAccountIds,
     });
+    this.licenseRefresher = licenseRefresh.licenseRefresher;
 
     const stackFailureDetection = new StackFailureDetection(this, 'stack-failure-detection', {
       mode:             props.sendStackFailures ?? SendStackFailuresMode.ENABLED,
