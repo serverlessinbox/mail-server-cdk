@@ -6,7 +6,6 @@ import { PolicyStatement, Effect }                                              
 import { Aws, Duration }                                                        from 'aws-cdk-lib';
 import { Construct }                                                            from 'constructs';
 
-import type { ILicenseRefresher }                                               from '../../contracts/license-refresher';
 import type { IStateChangeFanout, IStateChangeSource }                          from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                                                  from '../buckets/data-blob-store';
 import type { IAuditEventsQueue }                                               from '../queues/audit-events-queue';
@@ -63,8 +62,6 @@ export interface AdminApiLambdaProps {
   readonly vendorLink: VendorLink;
   /** The failed-message queues and the SES event replay target the admin API administers. */
   readonly failedMessages: AdminApiFailedMessages;
-  /** The license refresher the admin API may invoke. Absent, the admin API has neither its function name nor the invoke grant. */
-  readonly licenseRefresher?: ILicenseRefresher;
 }
 
 /**
@@ -104,7 +101,6 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
         FAILED_MESSAGES_AUDIT_QUEUE_URL:           props.failedMessages.auditEvents.queueUrl,
         FAILED_MESSAGES_SES_EVENTS_QUEUE_URL:      props.failedMessages.sesEvents.queueUrl,
         FAILED_MESSAGES_SEARCH_INDEXING_QUEUE_URL: props.failedMessages.searchIndexing.queueUrl,
-        ...(props.licenseRefresher ? { LICENSE_REFRESHER_FUNCTION_NAME: props.licenseRefresher.functionName } : {}),
       },
     });
 
@@ -144,7 +140,6 @@ export class AdminApiLambda extends GoLambda implements IStateChangeSource {
     props.emailSubmissionQueue.grantSend(this);
 
     props.identityProvisioner.grantInvoke(this);
-    props.licenseRefresher?.grantInvoke(this);
 
     this.grantFailedMessageHandling(props.failedMessages);
   }

@@ -14,7 +14,6 @@ import { HttpMethod }                                                           
 import type { IFunction }                                                       from 'aws-cdk-lib/aws-lambda';
 import * as cdk                                                                 from 'aws-cdk-lib';
 
-import type { ILicenseRefresher }                                               from '../../../contracts/license-refresher';
 import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
 import type { IAdminApiAddon }                                                  from '../addons';
 import { AdminApi }                                                             from '../admin-api';
@@ -172,27 +171,6 @@ describe('AdminApi', () => {
       sut.enableStateChangeFanout(stateChangeFanout);
 
       expect(stateChangeFanout.grantInvoke).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('licenseRefresher prop', () => {
-    it('gives the handler Lambda the refresher name and an invoke grant on the refresher', () => {
-      const licenseRefresher: ILicenseRefresher = { functionName: 'refresher-function', grantInvoke: jest.fn() };
-
-      new AdminApi(stack, 'admin', propsWith({ licenseRefresher }));
-
-      expect(licenseRefresher.grantInvoke).toHaveBeenCalledTimes(1);
-      Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
-        Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: 'refresher-function' }) },
-      });
-    });
-
-    it('without a refresher, sets no LICENSE_REFRESHER_FUNCTION_NAME on any function', () => {
-      new AdminApi(stack, 'admin', propsWith());
-
-      Template.fromStack(stack).resourcePropertiesCountIs('AWS::Lambda::Function', {
-        Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: Match.anyValue() }) },
-      }, 0);
     });
   });
 });

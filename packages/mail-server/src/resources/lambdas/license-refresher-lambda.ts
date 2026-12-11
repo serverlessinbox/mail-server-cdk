@@ -4,7 +4,6 @@ import { PolicyStatement }              from 'aws-cdk-lib/aws-iam';
 import { Aws, Duration }                from 'aws-cdk-lib';
 import { Construct }                    from 'constructs';
 
-import type { ILicenseRefresher }       from '../../contracts/license-refresher';
 import { LicenseRefreshSchedule }       from '../events/license-refresh-schedule';
 import type { IConfigTable }            from '../tables/data-config-table';
 
@@ -28,7 +27,7 @@ export interface LicenseRefresherLambdaProps {
  * Refreshes the license on a daily schedule and after each stack deployment. It does not own the
  * config table.
  */
-export class LicenseRefresherLambda extends GoLambda implements ILicenseRefresher {
+export class LicenseRefresherLambda extends GoLambda {
   constructor(scope: Construct, id: string, props: LicenseRefresherLambdaProps) {
     super(scope, id, {
       lambdaId:         'license-refresher',

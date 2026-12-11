@@ -143,7 +143,6 @@ describe('ApisSection', () => {
       ui:                { adminUiOrigins: [], webmailUiOrigins: [] },
       jobs:              { mailImportRunner: fakeMailImportRunner('mail-import-runner') },
       search:            { indexer: fakeTantivyIndexer('tantivy-indexer'), failedSearchIndexing: sectionFailedMessages.searchIndexing },
-      licenseRefresher:  { functionName: 'license-refresher', grantInvoke: jest.fn() },
       ...overrides,
     };
   }
@@ -332,16 +331,6 @@ describe('ApisSection', () => {
 
     Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ SYSTEM_SENDER_ADDRESS: 'noreply@example.com' }) },
-    });
-  });
-
-  it('addEndpoints gives the admin API handler the license refresher function name', () => {
-    const section = newSection();
-
-    section.addEndpoints(endpointsProps());
-
-    Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
-      Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: 'license-refresher' }) },
     });
   });
 

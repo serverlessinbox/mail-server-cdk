@@ -1,11 +1,11 @@
 /// <reference types="jest" />
 
 /**
- * MailServer: the license refresher is invoked by the admin API alone, and no role reaches the usage or activation rows.
+ * MailServer: no API invokes the license refresher, and no role reaches the usage or activation rows.
  *
- * The walk runs over the full stack's IAM statements and Lambda environments. The admin API carries the refresher's
- * function name and an invoke grant on that exact function; the JMAP API carries neither. A grant that widens the invoke
- * to a second role, or that gives any role the usage or activation rows of the config table, fails here and in no other test.
+ * The walk runs over the full stack's IAM statements and Lambda environments. Neither the admin API nor the JMAP API
+ * carries the refresher's function name or an invoke grant on that function. A grant that gives either API the refresher,
+ * or that gives any role the usage or activation rows of the config table, fails here and in no other test.
  */
 
 import { Template }                                      from 'aws-cdk-lib/assertions';
@@ -142,16 +142,9 @@ describe('Mailbox license refresher access (full stack walk)', () => {
     jmapId      = functionIdOf(resources, 'jmap-api');
   });
 
-  it('gives the admin API the refresher function name as a reference to the refresher', () => {
-    expect(environmentOf(resources, adminId)[REFRESHER_ENVIRONMENT_NAME]).toEqual({ Ref: refresherId });
-  });
-
-  it('grants the admin API role an invoke on the refresher function itself', () => {
-    expect(invokeRoleIds(resources, refresherId)).toContain(roleIdOf(resources, adminId));
-  });
-
-  it('grants the invoke on the refresher to the admin API role and to no other role', () => {
-    expect(invokeRoleIds(resources, refresherId)).toEqual([roleIdOf(resources, adminId)]);
+  it('gives the admin API neither the refresher function name nor an invoke on the refresher', () => {
+    expect(environmentOf(resources, adminId)).not.toHaveProperty(REFRESHER_ENVIRONMENT_NAME);
+    expect(invokeRoleIds(resources, refresherId)).not.toContain(roleIdOf(resources, adminId));
   });
 
   it('gives the JMAP API neither the refresher function name nor an invoke on the refresher', () => {

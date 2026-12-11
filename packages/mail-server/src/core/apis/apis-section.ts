@@ -4,7 +4,6 @@ import type { VendorLink }                                                      
 import type * as acm                                                            from 'aws-cdk-lib/aws-certificatemanager';
 import { Construct }                                                            from 'constructs';
 
-import type { ILicenseRefresher }                                               from '../../contracts/license-refresher';
 import type { IStateChangeFanout }                                              from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                                                  from '../../resources/buckets/data-blob-store';
 import type { IIdentityProvisioner }                                            from '../../resources/lambdas/identity-provisioner-lambda';
@@ -134,8 +133,6 @@ export interface ApisEndpointsProps {
   readonly jobs: IApisJobsInputs;
   /** The search indexer, from the search section. */
   readonly search: IApisSearchInputs;
-  /** The license refresher, from the ops section; the admin API is given the capability to invoke it. */
-  readonly licenseRefresher: ILicenseRefresher;
   /** Origins allowed to call the admin API and the JMAP API cross-origin, besides the UIs'. */
   readonly extraAllowedOrigins?: string[];
   /** Whether to add the MCP API; it needs the edge section's regional certificate. */
@@ -230,7 +227,6 @@ export class ApisSection extends Construct {
       `noreply@${props.mailServerDomains.domainName}`,
       props.authProvider.scopeMap,
       props.search,
-      props.licenseRefresher,
     );
 
     const userApi = this.addUserApi(
@@ -389,7 +385,6 @@ export class ApisSection extends Construct {
     systemSenderAddress: string,
     scopeMap: ScopeMap,
     search: IApisSearchInputs,
-    licenseRefresher: ILicenseRefresher,
   ): AdminApi {
     return new AdminApi(this, 'admin', {
       configTable:          data.configTable,
@@ -423,7 +418,6 @@ export class ApisSection extends Construct {
       sesConfigSetName: email.sesConfigSetName,
       mailLogTable:     email.mailLogTable,
       systemSenderAddress,
-      licenseRefresher,
     });
   }
 

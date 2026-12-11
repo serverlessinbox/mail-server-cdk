@@ -142,9 +142,8 @@ export class MailServer extends Construct {
     // The CDN in front of the blob bucket allows the UIs' origins, so it can only be built after them.
     const blobCdn = edge.addBlobCdn({ ui, extraAllowedOrigins: props.extraAllowedOrigins });
 
-    // The ops section comes after the edge, because its cleanup targets edge resources. Its license refresher is
-    // passed to the endpoints below, so the section is built first.
-    const ops = new OpsSection(this, 'ops', {
+    // The ops section comes after the edge, because its cleanup targets edge resources.
+    new OpsSection(this, 'ops', {
       artifactResolver, data, edge,
       domainName:        addressing.domains.domainName,
       vendorAccountIds:  vendorLink.vendorAccountIds,
@@ -156,7 +155,6 @@ export class MailServer extends Construct {
       artifactResolver, authProvider: props.authProvider, data, auth, email, vendorLink,
       cdnHost:           blobCdn.host,
       mailServerDomains: addressing.domains, edge, ui, jobs, search,
-      licenseRefresher:    ops.licenseRefresher,
       extraAllowedOrigins: props.extraAllowedOrigins,
       enableMcp:           props.enableMcp,
     });

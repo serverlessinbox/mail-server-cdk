@@ -20,7 +20,6 @@ import { Function as LambdaFunction }                                           
 import { Bucket }                                                               from 'aws-cdk-lib/aws-s3';
 import type * as cdk                                                            from 'aws-cdk-lib';
 
-import type { ILicenseRefresher }                                               from '../../../contracts/license-refresher';
 import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
 import { DataBlobStore }                                                        from '../../buckets/data-blob-store';
 import { AuditEventsQueue }                                                     from '../../queues/audit-events-queue';
@@ -510,23 +509,6 @@ describe('AdminApiLambda IAM scoping', () => {
       Environment: { Variables: Match.objectLike({ WEBSOCKET_BROADCAST_FUNCTION_NAME: 'fanout-function' }) },
     });
     expect(stateChangeFanout.grantInvoke).toHaveBeenCalledWith(lambda);
-  });
-
-  it('given a licenseRefresher prop, sets LICENSE_REFRESHER_FUNCTION_NAME and lets the license refresher grant the lambda invokable', () => {
-    const licenseRefresher: ILicenseRefresher = { functionName: 'refresher-function', grantInvoke: jest.fn() };
-
-    const withRefresher = new AdminApiLambda(stack, 'admin-api-with-refresher', { ...baseProps, licenseRefresher });
-
-    Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
-      Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: 'refresher-function' }) },
-    });
-    expect(licenseRefresher.grantInvoke).toHaveBeenCalledWith(withRefresher);
-  });
-
-  it('without a licenseRefresher prop, sets no LICENSE_REFRESHER_FUNCTION_NAME on any function', () => {
-    Template.fromStack(stack).resourcePropertiesCountIs('AWS::Lambda::Function', {
-      Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: Match.anyValue() }) },
-    }, 0);
   });
 
   it('sets STACK_IDENTITY_TAG_VALUE to the deploy-time stack name', () => {

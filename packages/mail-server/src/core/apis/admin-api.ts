@@ -7,7 +7,6 @@ import { Duration }                                    from 'aws-cdk-lib';
 import { Construct }                                   from 'constructs';
 
 import { AuthPolicyName }                              from '../../contracts/auth-names';
-import type { ILicenseRefresher }                      from '../../contracts/license-refresher';
 import type { IStateChangeFanout, IStateChangeSource } from '../../contracts/state-change-fanout';
 import type { IDataBlobStore }                         from '../../resources/buckets/data-blob-store';
 import { AdminApiLambda, type AdminApiFailedMessages } from '../../resources/lambdas/admin-api-lambda';
@@ -58,8 +57,6 @@ export interface AdminApiProps {
   readonly vendorLink: VendorLink;
   /** The failed-message queues and the SES event replay target the admin API administers. */
   readonly failedMessages: AdminApiFailedMessages;
-  /** The license refresher the admin API may invoke, from the ops section. Absent, the admin API is not given it. */
-  readonly licenseRefresher?: ILicenseRefresher;
 }
 
 /**
@@ -146,7 +143,6 @@ export class AdminApi extends Construct implements IApiArea {
       identityProvisioner:  props.identityProvisioner,
       systemSenderAddress:  props.systemSenderAddress,
       vendorLink:           props.vendorLink,
-      licenseRefresher:     props.licenseRefresher,
     });
   }
 
