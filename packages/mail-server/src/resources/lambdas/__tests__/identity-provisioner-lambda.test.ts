@@ -104,4 +104,24 @@ describe('IdentityProvisionerLambda', () => {
       Effect:    'Allow',
     }));
   });
+
+  it('deletes contact blobs under the contact prefix and lists that prefix, with no read or write on it', () => {
+    const { statements } = synthesize();
+
+    expect(statements).toContainEqual({
+      Action:   's3:DeleteObject',
+      Effect:   'Allow',
+      Resource: { 'Fn::Join': ['', [expect.anything(), '/tenants/*/accounts/*/contacts/*']] },
+    });
+    expect(statements).toContainEqual(expect.objectContaining({
+      Action:    's3:ListBucket',
+      Condition: { StringLike: { 's3:prefix': 'tenants/*/accounts/*/contacts/*' } },
+      Effect:    'Allow',
+    }));
+    const contactObjectActions = statements
+      .filter((statement) => JSON.stringify(statement.Resource).includes('/tenants/*/accounts/*/contacts/*'))
+      .flatMap(actionsOf);
+
+    expect(contactObjectActions).toEqual(['s3:DeleteObject']);
+  });
 });

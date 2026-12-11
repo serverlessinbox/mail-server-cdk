@@ -361,6 +361,31 @@ describe('AdminApiLambda IAM scoping', () => {
     });
   });
 
+  it('deletes contact blobs under the contact prefix and lists that prefix, with no read or write on it', () => {
+    const template = Template.fromStack(stack);
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectEquals({
+            Action:   's3:DeleteObject',
+            Effect:   'Allow',
+            Resource: { 'Fn::Join': ['', [Match.anyValue(), '/tenants/*/accounts/*/contacts/*']] },
+          }),
+          Match.objectLike({
+            Action:    's3:ListBucket',
+            Condition: { StringLike: { 's3:prefix': 'tenants/*/accounts/*/contacts/*' } },
+            Effect:    'Allow',
+          }),
+        ]),
+      },
+    });
+    const contactObjectActions = statementsOf(template)
+      .filter((statement) => JSON.stringify(statement.Resource).includes('/tenants/*/accounts/*/contacts/*'))
+      .flatMap((statement) => [statement.Action].flat());
+
+    expect(contactObjectActions).toEqual(['s3:DeleteObject']);
+  });
+
   it('sets PAT_TABLE_NAME and requests the principal-revoke grant on the token table for itself', () => {
     Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ PAT_TABLE_NAME: 'pat-table' }) },

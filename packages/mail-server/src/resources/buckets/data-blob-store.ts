@@ -38,6 +38,12 @@ export interface IDataBlobStore {
   /** Grants `grantee` `s3:GetObject`/`s3:PutObject`/`s3:DeleteObject` on the per-account contact-blob key prefix. */
   grantContactBlobReadWriteDelete(grantee: IGrantable): void;
 
+  /**
+   * Grants `grantee` `s3:DeleteObject` on the per-account contact-blob key prefix, plus `s3:ListBucket`
+   * scoped to that same prefix, so a whole contact prefix can be listed and deleted.
+   */
+  grantContactBlobDelete(grantee: IGrantable): void;
+
   /** Grants `grantee` `s3:GetObject`/`s3:PutObject`/`s3:DeleteObject` on the per-account sieve-script key prefix. */
   grantSieveBlobReadWriteDelete(grantee: IGrantable): void;
 
@@ -155,6 +161,20 @@ export class DataBlobStore implements IDataBlobStore {
       resourceArns: [this.bucket.arnForObjects(DataBlobStore.CONTACT_BLOB_KEY_PATTERN)],
     });
     this.bucket.encryptionKey?.grant(grantee, 'kms:GenerateDataKey*', 'kms:Decrypt', 'kms:DescribeKey');
+  }
+
+  public grantContactBlobDelete(grantee: IGrantable): void {
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['s3:DeleteObject'],
+      resourceArns: [this.bucket.arnForObjects(DataBlobStore.CONTACT_BLOB_KEY_PATTERN)],
+    });
+    Grant.addToPrincipal({
+      grantee,
+      actions:      ['s3:ListBucket'],
+      resourceArns: [this.bucket.bucketArn],
+      conditions:   { StringLike: { 's3:prefix': DataBlobStore.CONTACT_BLOB_KEY_PATTERN } },
+    });
   }
 
   public grantSieveBlobReadWriteDelete(grantee: IGrantable): void {

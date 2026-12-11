@@ -85,6 +85,8 @@ export class IdentityProvisionerLambda extends GoLambda implements IIdentityProv
 
     // Email service: blob store for email bodies/attachments
     props.blobStore.grantEmailBlobReadWriteDelete(this);
+    // Blob store: contact cards and their media
+    props.blobStore.grantContactBlobDelete(this);
 
     // Submission service: enqueue email submissions
     props.emailSubmissionQueue.grantSend(this);

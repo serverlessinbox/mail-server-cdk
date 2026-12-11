@@ -85,6 +85,13 @@ const GRANT_CASES: GrantCase[] = [
     listsPrefix: true,
   },
   {
+    method:      'grantContactBlobDelete',
+    s3Actions:   ['s3:DeleteObject'],
+    keyPattern:  'tenants/*/accounts/*/contacts/*',
+    kmsActions:  [],
+    listsPrefix: true,
+  },
+  {
     method:     'grantPrincipalBlobReadWriteDelete',
     s3Actions:  ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
     keyPattern: 'tenants/*/principals/*',

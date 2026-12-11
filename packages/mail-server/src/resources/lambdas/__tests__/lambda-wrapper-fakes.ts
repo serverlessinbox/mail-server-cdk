@@ -97,6 +97,7 @@ export function fakeDataBlobStore(name: string) {
     grantUploadBlobReadWriteDelete:    grantSpy(),
     grantIncomingEmailConsume:         grantSpy(),
     grantContactBlobReadWriteDelete:   grantSpy(),
+    grantContactBlobDelete:            grantSpy(),
     grantSieveBlobReadWriteDelete:     grantSpy(),
     grantSieveBlobDelete:              grantSpy(),
     grantPrincipalBlobReadWriteDelete: grantSpy(),
