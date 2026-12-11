@@ -1,5 +1,3 @@
-import type { IArtifactResolver }                                       from '@serverlessinbox/artifact-registry-cdk';
-import type { VendorLink }                                              from '@serverlessinbox/mail-server-cdk-shared';
 import { ServerlessInboxResourceGroup, setStackNameBase, StackHelpers } from '@serverlessinbox/mail-server-cdk-shared';
 import * as cdk                                                         from 'aws-cdk-lib';
 import { Construct }                                                    from 'constructs';
@@ -144,11 +142,21 @@ export class MailServer extends Construct {
     // The CDN in front of the blob bucket allows the UIs' origins, so it can only be built after them.
     const blobCdn = edge.addBlobCdn({ ui, extraAllowedOrigins: props.extraAllowedOrigins });
 
+    // The ops section comes after the edge, because its cleanup targets edge resources. Its license refresher is
+    // passed to the endpoints below, so the section is built first.
+    const ops = new OpsSection(this, 'ops', {
+      artifactResolver, data, edge,
+      domainName:        addressing.domains.domainName,
+      vendorAccountIds:  vendorLink.vendorAccountIds,
+      sendStackFailures: props.sendStackFailures,
+    });
+
     // The API endpoints need the CDN host and the UI origins, so they follow both.
     const addedApis = apis.addEndpoints({
       artifactResolver, authProvider: props.authProvider, data, auth, email, vendorLink,
       cdnHost:           blobCdn.host,
       mailServerDomains: addressing.domains, edge, ui, jobs, search,
+      licenseRefresher:    ops.licenseRefresher,
       extraAllowedOrigins: props.extraAllowedOrigins,
       enableMcp:           props.enableMcp,
     });
@@ -164,8 +172,6 @@ export class MailServer extends Construct {
     // The bootstrap registers the UIs' OAuth clients, so it needs the UIs and the edge.
     auth.addBootstrap({ email, ui, edge, sesReceivingMode: props.enableReceiving });
 
-    this.addStandaloneSections(artifactResolver, data, edge, addressing, vendorLink, props.sendStackFailures);
-
     this.urls         = addressing.urls;
     this.certificates = { edge: edge.edgeCertificate, regional: edge.regionalCertificate };
     this.oauthClients = ui.oauthClients;
@@ -175,27 +181,6 @@ export class MailServer extends Construct {
     // Per-region AWS Resource Group collecting all resources tagged with this deployment's
     // root-stack (this is the main stack, so root-stack = AWS::StackName).
     new ServerlessInboxResourceGroup(this, 'resource-group');
-  }
-
-  /**
-   * The ops section (license refresh, stack-failure detection, cleanup of retained edge resources), which nothing
-   * else reads, so the constructor keeps no reference to it. It comes after the edge, because the cleanup targets
-   * edge resources.
-   */
-  private addStandaloneSections(
-    artifactResolver: IArtifactResolver,
-    data: DataSection,
-    edge: EdgeSection,
-    addressing: MailServerAddressing,
-    vendorLink: VendorLink,
-    sendStackFailures: MailServerProps['sendStackFailures'],
-  ): void {
-    new OpsSection(this, 'ops', {
-      artifactResolver, data, edge,
-      domainName:       addressing.domains.domainName,
-      vendorAccountIds: vendorLink.vendorAccountIds,
-      sendStackFailures,
-    });
   }
 
   /** Rejects invalid `extraAllowedOrigins` before anything is built, then resolves the context the sections share. */

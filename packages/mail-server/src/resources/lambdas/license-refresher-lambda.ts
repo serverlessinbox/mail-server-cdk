@@ -42,7 +42,6 @@ export class LicenseRefresherLambda extends GoLambda implements ILicenseRefreshe
     });
 
     props.configTable.grantLicenseRefresh(this);
-    props.configTable.grantActivationRead(this);
 
     this.grantLicenseApiAccess(props.vendorAccountIds);
 

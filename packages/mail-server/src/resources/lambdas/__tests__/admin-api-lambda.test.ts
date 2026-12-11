@@ -13,26 +13,28 @@
  * rename in the wrapper must fail here.
  */
 
-import { ServerlessInboxTagKeys, StackIdentity, VENDOR_ACCOUNT_ID } from '@serverlessinbox/mail-server-cdk-shared';
-import { Match, Template }                                          from 'aws-cdk-lib/assertions';
-import { Table, AttributeType, TableEncryption }                    from 'aws-cdk-lib/aws-dynamodb';
-import { Function as LambdaFunction }                               from 'aws-cdk-lib/aws-lambda';
-import { Bucket }                                                   from 'aws-cdk-lib/aws-s3';
-import type * as cdk                                                from 'aws-cdk-lib';
+import { ServerlessInboxTagKeys, StackIdentity, VENDOR_ACCOUNT_ID }             from '@serverlessinbox/mail-server-cdk-shared';
+import { Match, Template }                                                      from 'aws-cdk-lib/assertions';
+import { Table, AttributeType, TableEncryption }                                from 'aws-cdk-lib/aws-dynamodb';
+import { Function as LambdaFunction }                                           from 'aws-cdk-lib/aws-lambda';
+import { Bucket }                                                               from 'aws-cdk-lib/aws-s3';
+import type * as cdk                                                            from 'aws-cdk-lib';
 
-import type { IStateChangeFanout }                                  from '../../../contracts/state-change-fanout';
-import { DataBlobStore }                                            from '../../buckets/data-blob-store';
-import { AuditEventsQueue }                                         from '../../queues/audit-events-queue';
-import { DeadLetterQueue }                                          from '../../queues/dead-letter-queue';
-import { EmailProcessingQueue }                                     from '../../queues/email-processing-queue';
-import { EmailSendingQueue }                                        from '../../queues/email-sending-queue';
-import { DataChangelogTable }                                       from '../../tables/data-changelog-table';
-import { DataTable }                                                from '../../tables/data-tables';
-import { MailLogTable }                                             from '../../tables/mail-log-table';
-import { AdminApiLambda, type AdminApiFailedMessages }              from '../admin-api-lambda';
+import type { ILicenseRefresher }                                               from '../../../contracts/license-refresher';
+import type { IStateChangeFanout }                                              from '../../../contracts/state-change-fanout';
+import { DataBlobStore }                                                        from '../../buckets/data-blob-store';
+import { AuditEventsQueue }                                                     from '../../queues/audit-events-queue';
+import { DeadLetterQueue }                                                      from '../../queues/dead-letter-queue';
+import { EmailProcessingQueue }                                                 from '../../queues/email-processing-queue';
+import { EmailSendingQueue }                                                    from '../../queues/email-sending-queue';
+import { DataChangelogTable }                                                   from '../../tables/data-changelog-table';
+import { DataTable }                                                            from '../../tables/data-tables';
+import { MailLogTable }                                                         from '../../tables/mail-log-table';
+import { AdminApiLambda, type AdminApiFailedMessages,
+  type AdminApiLambdaProps }                                                    from '../admin-api-lambda';
 
-import { expectGrantedOnceTo, fakePatTable }                        from './lambda-wrapper-fakes';
-import { arrangeWrapperStack, onlyLambdaOf }                        from './lambda-wrapper-helpers';
+import { expectGrantedOnceTo, fakePatTable }                                    from './lambda-wrapper-fakes';
+import { arrangeWrapperStack, onlyLambdaOf }                                    from './lambda-wrapper-helpers';
 
 /** The actions a dead-letter queue's sample, redrive and purge grants add up to. */
 const SAMPLE_REDRIVE_PURGE = [
@@ -86,6 +88,7 @@ describe('AdminApiLambda IAM scoping', () => {
   let itemTableArnOf: unknown;
   let changelogTableArnOf: unknown;
   let failed: AdminApiFailedMessages;
+  let baseProps: AdminApiLambdaProps;
 
   beforeEach(() => {
     patTable          = fakePatTable('pat-table');
@@ -137,7 +140,7 @@ describe('AdminApiLambda IAM scoping', () => {
       },
     };
 
-    lambda = new AdminApiLambda(stack, 'admin-api', {
+    baseProps = {
       configTable,
       itemTable,
       auditLogTable,
@@ -155,7 +158,8 @@ describe('AdminApiLambda IAM scoping', () => {
       systemSenderAddress: 'noreply@example.com',
       vendorLink:          { vendorAccountIds: [VENDOR_ACCOUNT_ID], stackIdentityTagKey: ServerlessInboxTagKeys.rootStack },
       failedMessages:      failed,
-    });
+    };
+    lambda = new AdminApiLambda(stack, 'admin-api', baseProps);
   });
 
   /** The ARN a queue's URL token resolves to, as a grant renders it in the template. */
@@ -481,6 +485,23 @@ describe('AdminApiLambda IAM scoping', () => {
       Environment: { Variables: Match.objectLike({ WEBSOCKET_BROADCAST_FUNCTION_NAME: 'fanout-function' }) },
     });
     expect(stateChangeFanout.grantInvoke).toHaveBeenCalledWith(lambda);
+  });
+
+  it('given a licenseRefresher prop, sets LICENSE_REFRESHER_FUNCTION_NAME and lets the license refresher grant the lambda invokable', () => {
+    const licenseRefresher: ILicenseRefresher = { functionName: 'refresher-function', grantInvoke: jest.fn() };
+
+    const withRefresher = new AdminApiLambda(stack, 'admin-api-with-refresher', { ...baseProps, licenseRefresher });
+
+    Template.fromStack(stack).hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: 'refresher-function' }) },
+    });
+    expect(licenseRefresher.grantInvoke).toHaveBeenCalledWith(withRefresher);
+  });
+
+  it('without a licenseRefresher prop, sets no LICENSE_REFRESHER_FUNCTION_NAME on any function', () => {
+    Template.fromStack(stack).resourcePropertiesCountIs('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ LICENSE_REFRESHER_FUNCTION_NAME: Match.anyValue() }) },
+    }, 0);
   });
 
   it('sets STACK_IDENTITY_TAG_VALUE to the deploy-time stack name', () => {

@@ -25,8 +25,6 @@ export function fakeConfigTable(name: string) {
     ...fakeDataTable(name),
     grantActiveSieveScriptUpdate: grantSpy(),
     grantLicenseRefresh:          grantSpy(),
-    grantActivationWrite:         grantSpy(),
-    grantActivationRead:          grantSpy(),
   };
 }
 

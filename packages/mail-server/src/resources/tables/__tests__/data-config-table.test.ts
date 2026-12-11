@@ -41,8 +41,6 @@ const GRANT_METHODS: readonly GrantMethod[] = [
   'grantReadWrite',
   'grantActiveSieveScriptUpdate',
   'grantLicenseRefresh',
-  'grantActivationWrite',
-  'grantActivationRead',
 ];
 
 function createStack(): cdk.Stack {
@@ -112,34 +110,6 @@ describe('DataConfigTable', () => {
         resources: [TABLE_ARN],
         condition: {
           'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['LICENSE', 'INSTANCE#STATS'] },
-        },
-      },
-    ]);
-  });
-
-  it('grantActivationWrite adds accountIds to a month row of the activation key only, with no read, put or delete', () => {
-    expect(grantedStatements('grantActivationWrite')).toEqual([
-      {
-        actions:   ['dynamodb:UpdateItem'],
-        resources: [TABLE_ARN],
-        condition: {
-          'ForAllValues:StringLike':   { 'dynamodb:LeadingKeys': ['INSTANCE#ACTIVATION'] },
-          'ForAllValues:StringEquals': {
-            'dynamodb:Attributes':   ['pk', 'sk', 'accountIds'],
-            'dynamodb:ReturnValues': ['NONE'],
-          },
-        },
-      },
-    ]);
-  });
-
-  it('grantActivationRead reads a month row of the activation key only, with no index, query or write', () => {
-    expect(grantedStatements('grantActivationRead')).toEqual([
-      {
-        actions:   ['dynamodb:GetItem'],
-        resources: [TABLE_ARN],
-        condition: {
-          'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['INSTANCE#ACTIVATION'] },
         },
       },
     ]);

@@ -5,8 +5,3 @@ export interface ILicenseRefresher {
   readonly functionName: string;
   grantInvoke(grantee: IGrantable): void;
 }
-
-/** A Lambda that may invoke the license refresher; its own enable method sets the function name and the invoke grant. */
-export interface ILicenseActivationSource {
-  enableLicenseActivation(licenseRefresher: ILicenseRefresher): void;
-}

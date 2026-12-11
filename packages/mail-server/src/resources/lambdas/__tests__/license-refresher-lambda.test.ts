@@ -51,12 +51,6 @@ describe('LicenseRefresherLambda', () => {
     expectGrantedOnceTo(configTable.grantLicenseRefresh, lambda);
   });
 
-  it('requests the activation read on the config table for itself', () => {
-    const { lambda, configTable } = synthesize();
-
-    expectGrantedOnceTo(configTable.grantActivationRead, lambda);
-  });
-
   it('scopes execute-api:Invoke to the refresh-license path of the vendor account', () => {
     expect(statementsForAction(synthesize().template, 'execute-api:Invoke')).toEqual([
       {

@@ -19,19 +19,6 @@ export interface IConfigTable extends IDataTable {
    * rows only, to read and write the stored license and its stats. No index, query, delete or batch read is granted here.
    */
   grantLicenseRefresh(grantee: IGrantable): void;
-
-  /**
-   * Grants `grantee` `dynamodb:UpdateItem` on the activation waiting-set rows only, to add opaque account ids to a month's
-   * set. The item key must be the install-wide activation key; the only attributes that may be written are the key attributes
-   * and `accountIds`; `ReturnValues` must be `NONE`. No read, put or delete is granted here.
-   */
-  grantActivationWrite(grantee: IGrantable): void;
-
-  /**
-   * Grants `grantee` `dynamodb:GetItem` on the activation waiting-set rows only, to read a month's set. No index, query,
-   * write or delete is granted here.
-   */
-  grantActivationRead(grantee: IGrantable): void;
 }
 
 /**
@@ -84,32 +71,6 @@ export class DataConfigTable extends DataTable implements IConfigTable {
       resourceArns: [this.tableArn],
       conditions:   {
         'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['LICENSE', 'INSTANCE#STATS'] },
-      },
-    });
-  }
-
-  public grantActivationWrite(grantee: IGrantable): void {
-    Grant.addToPrincipal({
-      grantee,
-      actions:      ['dynamodb:UpdateItem'],
-      resourceArns: [this.tableArn],
-      conditions:   {
-        'ForAllValues:StringLike':   { 'dynamodb:LeadingKeys': ['INSTANCE#ACTIVATION'] },
-        'ForAllValues:StringEquals': {
-          'dynamodb:Attributes':   ['pk', 'sk', 'accountIds'],
-          'dynamodb:ReturnValues': ['NONE'],
-        },
-      },
-    });
-  }
-
-  public grantActivationRead(grantee: IGrantable): void {
-    Grant.addToPrincipal({
-      grantee,
-      actions:      ['dynamodb:GetItem'],
-      resourceArns: [this.tableArn],
-      conditions:   {
-        'ForAllValues:StringLike': { 'dynamodb:LeadingKeys': ['INSTANCE#ACTIVATION'] },
       },
     });
   }
