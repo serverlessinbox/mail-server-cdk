@@ -78,10 +78,6 @@ describe('BootstrapLambda', () => {
     };
   }
 
-  function executeApiArn(path: string): unknown {
-    return { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, `:execute-api:*:${VENDOR_ACCOUNT_ID}:${path}`]] };
-  }
-
   function rootStackId(): unknown {
     return stack.resolve(StackIdentity.guid);
   }
@@ -160,17 +156,11 @@ describe('BootstrapLambda', () => {
       });
     });
 
-    it('scopes execute-api:Invoke to the bootstrap, grant-resource and revoke-resource paths of the vendor account', () => {
+    it('has no execute-api:Invoke permission', () => {
       const template = synthBootstrap();
 
-      hasStatement(template, {
-        Action:   'execute-api:Invoke',
-        Resource: [
-          executeApiArn('*/*/POST/bootstrap'),
-          executeApiArn('*/*/POST/grant-resource'),
-          executeApiArn('*/*/POST/revoke-resource'),
-        ],
-      });
+      const serializedPolicies = JSON.stringify(template.findResources('AWS::IAM::Policy'));
+      expect(serializedPolicies).not.toContain('execute-api:Invoke');
     });
 
     it('grants rule set activation and description without conditions', () => {

@@ -30,7 +30,7 @@ export interface BootstrapLambdaProps {
   readonly sesSendEnabled?: boolean;
   /** When present, the bootstrap role may upsert its DKIM records in this hosted zone. */
   readonly dnsZone?: IDnsZone;
-  /** The vendor accounts that scope the execute-api:Invoke permission and the tag key that identifies this stack's resources (set as STACK_IDENTITY_TAG_KEY, used in the ses:TagResource condition). */
+  /** The tag key that identifies this stack's resources (set as STACK_IDENTITY_TAG_KEY, used in the ses:TagResource condition). */
   readonly vendorLink: VendorLink;
 }
 
@@ -63,7 +63,6 @@ export class BootstrapLambda extends GoLambda {
     props.configTable.grantReadWrite(this);
     props.authKeyStoreTable.grantManageHmac(this);
 
-    this.grantLicenseApiAccess(props.vendorLink.vendorAccountIds);
     this.grantSesReceiptRuleSetActivation();
 
     props.dnsZone?.grantDkimRecordUpserts(this);
@@ -89,21 +88,6 @@ export class BootstrapLambda extends GoLambda {
           'iam:AWSServiceName': 'servicequotas.amazonaws.com',
         },
       },
-    }));
-  }
-
-  private grantLicenseApiAccess(vendorAccountIds: string[]): void {
-    // Required for SigV4-signed cross-account calls to the license API (API Gateway IAM auth).
-    // ApiId/Stage/Region stay wildcarded: the vendor's API ID is random and its stage name is a
-    // vendor deploy detail this repo does not own. /grant-resource and /revoke-resource are
-    // reached indirectly via shareddomainsvc.NewService(...) — scoping to /bootstrap alone breaks it.
-    this.addToRolePolicy(new PolicyStatement({
-      actions:   ['execute-api:Invoke'],
-      resources: vendorAccountIds.flatMap((accountId) => [
-        `arn:${Aws.PARTITION}:execute-api:*:${accountId}:*/*/POST/bootstrap`,
-        `arn:${Aws.PARTITION}:execute-api:*:${accountId}:*/*/POST/grant-resource`,
-        `arn:${Aws.PARTITION}:execute-api:*:${accountId}:*/*/POST/revoke-resource`,
-      ]),
     }));
   }
 
