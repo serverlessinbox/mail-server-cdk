@@ -4,6 +4,30 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.10](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.9...v0.6.10) (Mon Dec 14 2026)
+
+### chore
+
+* **deps** artifact-registry 0.3.9 with gitversion pack-order.3 ([6f96ee2](https://github.com/serverlessinbox/mail-server-cdk/commit/6f96ee27534d4999c1e069c953478f8ecc0a480d))
+
+* Idl pointer ([9b861d2](https://github.com/serverlessinbox/mail-server-cdk/commit/9b861d287d3884dcb9de17fbda4114346f05b86b))
+
+### feat
+
+* **cdk** licence activation table grants and refresher contract ([b4ae663](https://github.com/serverlessinbox/mail-server-cdk/commit/b4ae6635827e5a954b86ec1dc0afd00fe7fd1b27))
+
+* **cdk** admin-api and identity-provisioner may delete contact media ([82872cc](https://github.com/serverlessinbox/mail-server-cdk/commit/82872cc1322d0633930032d4afdfbaed5316b4ab))
+
+### refactor
+
+* **cdk** drop activation grants, refresher invoke for admin-api ([2243e21](https://github.com/serverlessinbox/mail-server-cdk/commit/2243e214fe6f7eee23dc305bdbd261cf7d0c5537))
+
+* **cdk** admin-api no longer invokes the licence refresher ([4ad81db](https://github.com/serverlessinbox/mail-server-cdk/commit/4ad81db88e8135de651d90e0bbe244cf17c38ad1))
+
+### fix
+
+* **iam** the bootstrap Lambda no longer calls the licence server ([1e499e6](https://github.com/serverlessinbox/mail-server-cdk/commit/1e499e61ae77420529e7da2f006850579c7eb2ce))
+
 ## [0.6.9](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.8...v0.6.9) (Tue Dec 08 2026)
 
 ### feat

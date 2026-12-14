@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.10](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.9...v0.6.10) (Mon Dec 14 2026)
+
+### chore
+
+* **deps** artifact-registry 0.3.9 with gitversion pack-order.3 ([6f96ee2](https://github.com/serverlessinbox/mail-server-cdk/commit/6f96ee27534d4999c1e069c953478f8ecc0a480d))
+
 ## [0.6.9](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.8...v0.6.9) (Tue Dec 08 2026)
 
 
