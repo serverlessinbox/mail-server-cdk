@@ -4,6 +4,10 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.12](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.11...v0.6.12) (Tue Dec 15 2026)
+
+
+
 ## [0.6.11](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.10...v0.6.11) (Mon Dec 14 2026)
 
 

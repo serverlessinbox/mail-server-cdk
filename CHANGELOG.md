@@ -4,6 +4,14 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.6.12](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.11...v0.6.12) (Tue Dec 15 2026)
+
+### chore
+
+* Idl pointer ([a7fb9dd](https://github.com/serverlessinbox/mail-server-cdk/commit/a7fb9dd6ac3e5c74e15193d42ffd8ef0dcc3ec00))
+
+* Pointer ([d127bf6](https://github.com/serverlessinbox/mail-server-cdk/commit/d127bf6bee0438f667d5cf7129abf835c3888c6e))
+
 ## [0.6.11](https://github.com/serverlessinbox/mail-server-cdk/compare/v0.6.10...v0.6.11) (Mon Dec 14 2026)
 
 ### chore
